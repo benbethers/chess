@@ -1,5 +1,6 @@
 package client;
 
+import model.AuthData;
 import org.junit.jupiter.api.*;
 import server.Server;
 
@@ -39,6 +40,29 @@ public class ServerFacadeTests {
         HttpClient.newHttpClient().send(
                 request,
                 HttpResponse.BodyHandlers.ofString()
+        );
+    }
+
+    @Test
+    public void registerSuccess() throws Exception {
+        AuthData auth = facade.register(
+                "test",
+                "password",
+                "test@email.com"
+        );
+
+        Assertions.assertNotNull(auth);
+        Assertions.assertEquals("test", auth.username());
+        Assertions.assertNotNull(auth.authToken());
+    }
+
+    @Test
+    public void registerDuplicateUsername() throws Exception {
+        facade.register("test", "password", "test@email.com");
+
+        Assertions.assertThrows(
+                RuntimeException.class,
+                () -> facade.register("test", "password", "another@email.com")
         );
     }
 
