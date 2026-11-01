@@ -75,4 +75,22 @@ public class ServerFacade {
 
         return gson.fromJson(response.body(), AuthData.class);
     }
+
+    public void logout(String authToken) throws Exception {
+
+        var request = HttpRequest.newBuilder()
+                .uri(URI.create(serverUrl + "/session"))
+                .header("Authorization", authToken)
+                .DELETE()
+                .build();
+
+        var response = httpClient.send(
+                request,
+                HttpResponse.BodyHandlers.ofString()
+        );
+
+        if (response.statusCode() < 200 || response.statusCode() >= 300) {
+            throw new RuntimeException("Logout failed");
+        }
+    }
 }
