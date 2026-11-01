@@ -145,4 +145,31 @@ public class ServerFacade {
             throw new RuntimeException("Unable to create game");
         }
     }
+
+    public void joinGame(String authToken, int gameID, String playerColor)
+            throws Exception {
+
+        var requestBody = gson.toJson(
+                Map.of(
+                        "gameID", gameID,
+                        "playerColor", playerColor
+                )
+        );
+
+        var request = HttpRequest.newBuilder()
+                .uri(URI.create(serverUrl + "/game"))
+                .header("Authorization", authToken)
+                .header("Content-Type", "application/json")
+                .PUT(HttpRequest.BodyPublishers.ofString(requestBody))
+                .build();
+
+        var response = httpClient.send(
+                request,
+                HttpResponse.BodyHandlers.ofString()
+        );
+
+        if (response.statusCode() < 200 || response.statusCode() >= 300) {
+            throw new RuntimeException("Unable to join game");
+        }
+    }
 }
