@@ -1,13 +1,17 @@
 package client;
 
+import com.google.gson.JsonObject;
 import model.AuthData;
+import model.GameData;
 import java.net.URI;
 import java.util.Map;
+import java.util.List;
 
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import com.google.gson.Gson;
+import com.google.gson.reflect.TypeToken;
 
 public class ServerFacade {
 
@@ -92,5 +96,30 @@ public class ServerFacade {
         if (response.statusCode() < 200 || response.statusCode() >= 300) {
             throw new RuntimeException("Logout failed");
         }
+    }
+
+    public List<GameData> listGames(String authToken) throws Exception {
+
+        var request = HttpRequest.newBuilder()
+                .uri(URI.create(serverUrl + "/game"))
+                .header("Authorization", authToken)
+                .GET()
+                .build();
+
+        var response = httpClient.send(
+                request,
+                HttpResponse.BodyHandlers.ofString()
+        );
+
+        if (response.statusCode() < 200 || response.statusCode() >= 300) {
+            throw new RuntimeException("Unable to list games");
+        }
+
+        var result = gson.fromJson(response.body(), JsonObject.class);
+
+        return gson.fromJson(
+                result.getAsJsonArray("games"),
+                new TypeToken<List<GameData>>() {}.getType()
+        );
     }
 }
