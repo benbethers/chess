@@ -122,4 +122,27 @@ public class ServerFacade {
                 new TypeToken<List<GameData>>() {}.getType()
         );
     }
+
+    public void createGame(String authToken, String gameName) throws Exception {
+
+        var requestBody = gson.toJson(
+                Map.of("gameName", gameName)
+        );
+
+        var request = HttpRequest.newBuilder()
+                .uri(URI.create(serverUrl + "/game"))
+                .header("Authorization", authToken)
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(requestBody))
+                .build();
+
+        var response = httpClient.send(
+                request,
+                HttpResponse.BodyHandlers.ofString()
+        );
+
+        if (response.statusCode() < 200 || response.statusCode() >= 300) {
+            throw new RuntimeException("Unable to create game");
+        }
+    }
 }
