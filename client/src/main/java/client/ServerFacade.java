@@ -48,4 +48,31 @@ public class ServerFacade {
 
         return gson.fromJson(response.body(), AuthData.class);
     }
+
+    public AuthData login(String username, String password) throws Exception {
+
+        var requestBody = gson.toJson(
+                Map.of(
+                        "username", username,
+                        "password", password
+                )
+        );
+
+        var request = HttpRequest.newBuilder()
+                .uri(URI.create(serverUrl + "/session"))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(requestBody))
+                .build();
+
+        var response = httpClient.send(
+                request,
+                HttpResponse.BodyHandlers.ofString()
+        );
+
+        if (response.statusCode() < 200 || response.statusCode() >= 300) {
+            throw new RuntimeException("Login failed");
+        }
+
+        return gson.fromJson(response.body(), AuthData.class);
+    }
 }
