@@ -109,6 +109,30 @@ public class ServerFacadeTests {
     }
 
     @Test
+    public void listGamesSuccess() throws Exception {
+        AuthData auth = facade.register(
+                "test",
+                "password",
+                "test@email.com"
+        );
+
+        facade.createGame(auth.authToken(), "Chess Game");
+
+        var games = facade.listGames(auth.authToken());
+
+        Assertions.assertEquals(1, games.size());
+        Assertions.assertEquals("Chess Game", games.get(0).gameName());
+    }
+
+    @Test
+    public void listGamesInvalidToken() {
+        Assertions.assertThrows(
+                RuntimeException.class,
+                () -> facade.listGames("invalidToken")
+        );
+    }
+
+    @Test
     public void sampleTest() {
         Assertions.assertTrue(true);
     }
