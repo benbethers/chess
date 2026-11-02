@@ -123,7 +123,7 @@ public class ServerFacade {
         );
     }
 
-    public void createGame(String authToken, String gameName) throws Exception {
+    public int createGame(String authToken, String gameName) throws Exception {
 
         var requestBody = gson.toJson(
                 Map.of("gameName", gameName)
@@ -144,6 +144,9 @@ public class ServerFacade {
         if (response.statusCode() < 200 || response.statusCode() >= 300) {
             throw new RuntimeException("Unable to create game");
         }
+
+        JsonObject result = gson.fromJson(response.body(), JsonObject.class);
+        return result.get("gameID").getAsInt();
     }
 
     public void joinGame(String authToken, int gameID, String playerColor)

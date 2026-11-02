@@ -154,6 +154,43 @@ public class ServerFacadeTests {
     }
 
     @Test
+    public void joinGameSuccess() throws Exception {
+        AuthData auth = facade.register(
+                "test",
+                "password",
+                "test@email.com"
+        );
+
+        int gameID = facade.createGame(auth.authToken(), "Chess Game");
+
+        AuthData secondUser = facade.register(
+                "test2",
+                "password",
+                "test2@email.com"
+        );
+
+        Assertions.assertDoesNotThrow(
+                () -> facade.joinGame(secondUser.authToken(), gameID, "WHITE")
+        );
+    }
+
+    @Test
+    public void joinGameInvalidToken() throws Exception {
+        AuthData auth = facade.register(
+                "test",
+                "password",
+                "test@email.com"
+        );
+
+        int gameID = facade.createGame(auth.authToken(), "Chess Game");
+
+        Assertions.assertThrows(
+                RuntimeException.class,
+                () -> facade.joinGame("invalidToken", gameID, "WHITE")
+        );
+    }
+
+    @Test
     public void sampleTest() {
         Assertions.assertTrue(true);
     }
