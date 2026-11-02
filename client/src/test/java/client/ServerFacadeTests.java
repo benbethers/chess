@@ -133,6 +133,27 @@ public class ServerFacadeTests {
     }
 
     @Test
+    public void createGameSuccess() throws Exception {
+        AuthData auth = facade.register(
+                "test",
+                "password",
+                "test@email.com"
+        );
+
+        Assertions.assertDoesNotThrow(
+                () -> facade.createGame(auth.authToken(), "Chess Game")
+        );
+    }
+
+    @Test
+    public void createGameInvalidToken() {
+        Assertions.assertThrows(
+                RuntimeException.class,
+                () -> facade.createGame("invalidToken", "Chess Game")
+        );
+    }
+
+    @Test
     public void sampleTest() {
         Assertions.assertTrue(true);
     }
