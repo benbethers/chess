@@ -67,6 +67,48 @@ public class ServerFacadeTests {
     }
 
     @Test
+    public void loginSuccess() throws Exception {
+        facade.register("test", "password", "test@email.com");
+
+        AuthData auth = facade.login("test", "password");
+
+        Assertions.assertNotNull(auth);
+        Assertions.assertEquals("test", auth.username());
+        Assertions.assertNotNull(auth.authToken());
+    }
+
+    @Test
+    public void loginWrongPassword() throws Exception {
+        facade.register("test", "password", "test@email.com");
+
+        Assertions.assertThrows(
+                RuntimeException.class,
+                () -> facade.login("test", "wrongPassword")
+        );
+    }
+
+    @Test
+    public void logoutSuccess() throws Exception {
+        AuthData auth = facade.register(
+                "test",
+                "password",
+                "test@email.com"
+        );
+
+        Assertions.assertDoesNotThrow(
+                () -> facade.logout(auth.authToken())
+        );
+    }
+
+    @Test
+    public void logoutInvalidToken() {
+        Assertions.assertThrows(
+                RuntimeException.class,
+                () -> facade.logout("invalidToken")
+        );
+    }
+
+    @Test
     public void sampleTest() {
         Assertions.assertTrue(true);
     }
