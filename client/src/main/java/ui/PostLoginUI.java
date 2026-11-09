@@ -1,4 +1,3 @@
-
 package ui;
 
 import client.ClientState;
@@ -13,6 +12,7 @@ public class PostLoginUI {
     private final ServerFacade facade;
     private final ClientState state;
     private final Scanner scanner;
+    private final ChessBoardUI chessBoardUI = new ChessBoardUI();
 
     public PostLoginUI(ServerFacade facade, ClientState state, Scanner scanner) {
         this.facade = facade;
@@ -118,6 +118,8 @@ public class PostLoginUI {
         }
 
         System.out.println("Successfully joined game!");
+        //Display board UI
+        chessBoardUI.display(state.getCurrentGame().game());
     }
 
     private void logout() throws Exception {
