@@ -63,12 +63,20 @@ public class PostLoginUI {
             return;
         }
 
-        for (GameData game : games) {
-            System.out.println("Game ID: " + game.gameID());
-            System.out.println("Game Name: " + game.gameName());
-            System.out.println("White: " + game.whiteUsername());
-            System.out.println("Black: " + game.blackUsername());
-            System.out.println();
+        for (int i = 0; i < games.size(); i++) {
+            GameData game = games.get(i);
+
+            String white = game.whiteUsername() == null
+                    ? "Empty"
+                    : game.whiteUsername();
+
+            String black = game.blackUsername() == null
+                    ? "Empty"
+                    : game.blackUsername();
+
+            System.out.println((i + 1) + ". " + game.gameName());
+            System.out.println("   White: " + white);
+            System.out.println("   Black: " + black);
         }
     }
 
