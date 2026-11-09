@@ -33,7 +33,20 @@ public class ChessBoardUI {
                 boolean lightSquare = (boardRow + boardCol) % 2 == 1;
 
                 String background = lightSquare ? "\u001B[47m" : "\u001B[40m";
-                String symbol = piece == null ? "  " : getSymbol(piece) + " ";
+
+                String symbol = "  ";
+
+                if (piece != null) {
+                    symbol = getSymbol(piece);
+
+                    if (piece.getTeamColor() == ChessGame.TeamColor.WHITE) {
+                        symbol = "\u001B[31m" + symbol;
+                    } else {
+                        symbol = "\u001B[34m" + symbol;
+                    }
+
+                    symbol += " ";
+                }
 
                 System.out.print(background + symbol + "\u001B[0m");
             }
@@ -51,7 +64,7 @@ public class ChessBoardUI {
     }
 
     private String getSymbol(ChessPiece piece) {
-        String symbol = switch (piece.getPieceType()) {
+        return switch (piece.getPieceType()) {
             case KING -> "K";
             case QUEEN -> "Q";
             case ROOK -> "R";
@@ -59,11 +72,5 @@ public class ChessBoardUI {
             case KNIGHT -> "N";
             case PAWN -> "P";
         };
-
-        if (piece.getTeamColor() == ChessGame.TeamColor.BLACK) {
-            return symbol.toLowerCase();
-        }
-
-        return symbol;
     }
 }
