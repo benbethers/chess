@@ -3,20 +3,31 @@ package ui;
 import chess.ChessBoard;
 import chess.ChessGame;
 import chess.ChessPiece;
+import chess.ChessPosition;
 
 public class ChessBoardUI {
 
-    public void display(ChessGame game) {
+    public void display(ChessGame game, String playerColor) {
         ChessBoard board = game.getBoard();
+        boolean isBlack = playerColor.equals("BLACK");
 
-        System.out.println("\n  a b c d e f g h");
+        System.out.println();
+
+        if (isBlack) {
+            System.out.println("  h g f e d c b a");
+        } else {
+            System.out.println("  a b c d e f g h");
+        }
 
         for (int row = 0; row < 8; row++) {
-            System.out.print((8 - row) + " ");
+            int boardRow = isBlack ? row + 1 : 8 - row;
+            System.out.print(boardRow + " ");
 
             for (int col = 0; col < 8; col++) {
+                int boardCol = isBlack ? 8 - col : col + 1;
+
                 ChessPiece piece = board.getPiece(
-                        new chess.ChessPosition(8 - row, col + 1)
+                        new ChessPosition(boardRow, boardCol)
                 );
 
                 if (piece == null) {
@@ -26,20 +37,32 @@ public class ChessBoardUI {
                 }
             }
 
-            System.out.println((8 - row));
+            System.out.println(boardRow);
         }
 
-        System.out.println("  a b c d e f g h\n");
+        if (isBlack) {
+            System.out.println("  h g f e d c b a");
+        } else {
+            System.out.println("  a b c d e f g h");
+        }
+
+        System.out.println();
     }
 
     private String getSymbol(ChessPiece piece) {
-        return switch (piece.getPieceType()) {
-            case KING -> piece.getTeamColor() == ChessGame.TeamColor.WHITE ? "♔" : "♚";
-            case QUEEN -> piece.getTeamColor() == ChessGame.TeamColor.WHITE ? "♕" : "♛";
-            case ROOK -> piece.getTeamColor() == ChessGame.TeamColor.WHITE ? "♖" : "♜";
-            case BISHOP -> piece.getTeamColor() == ChessGame.TeamColor.WHITE ? "♗" : "♝";
-            case KNIGHT -> piece.getTeamColor() == ChessGame.TeamColor.WHITE ? "♘" : "♞";
-            case PAWN -> piece.getTeamColor() == ChessGame.TeamColor.WHITE ? "♙" : "♟";
+        String symbol = switch (piece.getPieceType()) {
+            case KING -> "K";
+            case QUEEN -> "Q";
+            case ROOK -> "R";
+            case BISHOP -> "B";
+            case KNIGHT -> "N";
+            case PAWN -> "P";
         };
+
+        if (piece.getTeamColor() == ChessGame.TeamColor.BLACK) {
+            return symbol.toLowerCase();
+        }
+
+        return symbol;
     }
 }
