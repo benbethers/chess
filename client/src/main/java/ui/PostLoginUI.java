@@ -94,8 +94,27 @@ public class PostLoginUI {
     }
 
     private void joinGame() throws Exception {
-        System.out.print("Enter the game ID: ");
-        int gameID = Integer.parseInt(scanner.nextLine());
+        List<GameData> games = facade.listGames(
+                state.getAuthData().authToken()
+        );
+
+        state.setGames(games);
+
+        if (games.isEmpty()) {
+            System.out.println("No games available.");
+            return;
+        }
+
+        System.out.print("Enter the game number: ");
+        int gameNumber = Integer.parseInt(scanner.nextLine());
+
+        if (gameNumber < 1 || gameNumber > games.size()) {
+            System.out.println("Invalid game number.");
+            return;
+        }
+
+        GameData selectedGame = games.get(gameNumber - 1);
+        int gameID = selectedGame.gameID();
 
         System.out.print("Enter your color (WHITE or BLACK): ");
         String playerColor = scanner.nextLine().toUpperCase();
