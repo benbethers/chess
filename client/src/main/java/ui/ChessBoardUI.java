@@ -30,14 +30,15 @@ public class ChessBoardUI {
                         new ChessPosition(boardRow, boardCol)
                 );
 
-                if (piece == null) {
-                    System.out.print("- ");
-                } else {
-                    System.out.print(getSymbol(piece) + " ");
-                }
+                boolean lightSquare = (boardRow + boardCol) % 2 == 1;
+
+                String background = lightSquare ? "\u001B[47m" : "\u001B[40m";
+                String symbol = piece == null ? "  " : getSymbol(piece) + " ";
+
+                System.out.print(background + symbol + "\u001B[0m");
             }
 
-            System.out.println(boardRow);
+            System.out.println(" " + boardRow);
         }
 
         if (isBlack) {
