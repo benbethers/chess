@@ -23,22 +23,27 @@ public class PostLoginUI {
     public void run() {
         while (state.isLoggedIn()) {
             System.out.println("\nWelcome, " + state.getAuthData().username() + "!");
-            System.out.println("1. List Games");
-            System.out.println("2. Create Game");
-            System.out.println("3. Join Game");
-            System.out.println("4. Logout");
-            System.out.println("5. Quit");
+            System.out.println("1. Help");
+            System.out.println("2. List Games");
+            System.out.println("3. Create Game");
+            System.out.println("4. Play Game");
+            System.out.println("5. Observe Game");
+            System.out.println("6. Logout");
+            System.out.println("7. Quit");
             System.out.print("Choose an option: ");
 
             String choice = scanner.nextLine();
 
             try {
                 switch (choice) {
-                    case "1" -> listGames();
-                    case "2" -> createGame();
-                    case "3" -> joinGame();
-                    case "4" -> logout();
-                    case "5" -> {
+                    case "1" -> help();
+                    case "2" -> listGames();
+                    case "3" -> createGame();
+                    case "4" -> joinGame();
+                    case "5" -> observeGame();
+                    case "6" -> logout();
+                    case "7" -> {
+                        state.clear();
                         return;
                     }
                     default -> System.out.println("Invalid option.");
@@ -47,6 +52,17 @@ public class PostLoginUI {
                 System.out.println("Error: " + e.getMessage());
             }
         }
+    }
+
+    private void help() {
+        System.out.println("\nAvailable Commands:");
+        System.out.println("1. Help - Display available commands");
+        System.out.println("2. List Games - Display all available games");
+        System.out.println("3. Create Game - Create a new chess game");
+        System.out.println("4. Play Game - Join a game as White or Black");
+        System.out.println("5. Observe Game - View a game without joining");
+        System.out.println("6. Logout - Log out of your account");
+        System.out.println("7. Quit - Exit the application");
     }
 
     private void listGames() throws Exception {
@@ -84,40 +100,42 @@ public class PostLoginUI {
         System.out.print("Enter a game name: ");
         String gameName = scanner.nextLine();
 
-        int gameID = facade.createGame(
+        facade.createGame(
                 state.getAuthData().authToken(),
                 gameName
         );
 
         System.out.println("Game created successfully!");
-        System.out.println("Game ID: " + gameID);
     }
 
     private void joinGame() throws Exception {
-        List<GameData> games = facade.listGames(
-                state.getAuthData().authToken()
-        );
+        listGames();
 
-        state.setGames(games);
+        List<GameData> games = state.getGames();
 
-        if (games.isEmpty()) {
-            System.out.println("No games available.");
+        if (games == null || games.isEmpty()) {
             return;
         }
 
         System.out.print("Enter the game number: ");
-        int gameNumber = Integer.parseInt(scanner.nextLine());
+        int gameNumber;
+
+        try {
+            gameNumber = Integer.parseInt(scanner.nextLine());
+        } catch (NumberFormatException e) {
+            System.out.println("Please enter a valid number.");
+            return;
+        }
 
         if (gameNumber < 1 || gameNumber > games.size()) {
             System.out.println("Invalid game number.");
             return;
         }
 
-        GameData selectedGame = games.get(gameNumber - 1);
-        int gameID = selectedGame.gameID();
+        int gameID = games.get(gameNumber - 1).gameID();
 
         System.out.print("Enter your color (WHITE or BLACK): ");
-        String playerColor = scanner.nextLine().toUpperCase();
+        String playerColor = scanner.nextLine().trim().toUpperCase();
 
         if (!playerColor.equals("WHITE") && !playerColor.equals("BLACK")) {
             System.out.println("Invalid player color.");
@@ -130,13 +148,13 @@ public class PostLoginUI {
                 playerColor
         );
 
-        List<GameData> games = facade.listGames(
+        List<GameData> updatedGames = facade.listGames(
                 state.getAuthData().authToken()
         );
 
-        state.setGames(games);
+        state.setGames(updatedGames);
 
-        for (GameData game : games) {
+        for (GameData game : updatedGames) {
             if (game.gameID() == gameID) {
                 state.setCurrentGame(game);
                 state.setPlayerColor(playerColor);
@@ -144,16 +162,61 @@ public class PostLoginUI {
             }
         }
 
+        if (state.getCurrentGame() == null
+                || state.getCurrentGame().game() == null) {
+            System.out.println("Joined game, but could not load its board.");
+            return;
+        }
+
         System.out.println("Successfully joined game!");
-        //Display board UI
-        chessBoardUI.display(state.getCurrentGame().game());
+
+        chessBoardUI.display(
+                state.getCurrentGame().game(),
+                playerColor
+        );
+    }
+
+    private void observeGame() throws Exception {
+        listGames();
+
+        List<GameData> games = state.getGames();
+
+        if (games == null || games.isEmpty()) {
+            return;
+        }
+
+        System.out.print("Enter the game number to observe: ");
+        int gameNumber;
+
+        try {
+            gameNumber = Integer.parseInt(scanner.nextLine());
+        } catch (NumberFormatException e) {
+            System.out.println("Please enter a valid number.");
+            return;
+        }
+
+        if (gameNumber < 1 || gameNumber > games.size()) {
+            System.out.println("Invalid game number.");
+            return;
+        }
+
+        GameData selectedGame = games.get(gameNumber - 1);
+
+        if (selectedGame.game() == null) {
+            System.out.println("Could not load the game's board.");
+            return;
+        }
+
+        state.setCurrentGame(selectedGame);
+
+        System.out.println("Observing " + selectedGame.gameName() + "!");
+
+        chessBoardUI.display(selectedGame.game(), "WHITE");
     }
 
     private void logout() throws Exception {
         facade.logout(state.getAuthData().authToken());
-
         state.clear();
-
         System.out.println("Successfully logged out.");
     }
 }
