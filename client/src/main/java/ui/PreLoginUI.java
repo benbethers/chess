@@ -19,28 +19,36 @@ public class PreLoginUI {
     }
 
     public void run() {
-        while (!state.isLoggedIn()) {
+        while (!state.isLoggedIn() && !state.shouldExit()) {
             System.out.println("\nWelcome to Chess!");
-            System.out.println("1. Login");
-            System.out.println("2. Register");
-            System.out.println("3. Quit");
+            System.out.println("1. Help");
+            System.out.println("2. Login");
+            System.out.println("3. Register");
+            System.out.println("4. Quit");
             System.out.print("Choose an option: ");
 
             String choice = scanner.nextLine();
 
             try {
                 switch (choice) {
-                    case "1" -> login();
-                    case "2" -> register();
-                    case "3" -> {
-                        return;
-                    }
+                    case "1" -> help();
+                    case "2" -> login();
+                    case "3" -> register();
+                    case "4" -> state.setShouldExit(true);
                     default -> System.out.println("Invalid option.");
                 }
             } catch (Exception e) {
                 System.out.println("Error: " + e.getMessage());
             }
         }
+    }
+
+    private void help() {
+        System.out.println("\nAvailable Commands:");
+        System.out.println("1. Help - Display available commands");
+        System.out.println("2. Login - Log in to an existing account");
+        System.out.println("3. Register - Create a new account");
+        System.out.println("4. Quit - Exit the application");
     }
 
     private void login() throws Exception {
