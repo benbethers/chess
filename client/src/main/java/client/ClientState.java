@@ -1,4 +1,3 @@
-
 package client;
 
 import model.AuthData;
@@ -12,6 +11,7 @@ public class ClientState {
     private List<GameData> games;
     private GameData currentGame;
     private String playerColor;
+    private boolean shouldExit = false;
 
     public AuthData getAuthData() {
         return authData;
@@ -47,6 +47,14 @@ public class ClientState {
 
     public boolean isLoggedIn() {
         return authData != null;
+    }
+
+    public boolean shouldExit() {
+        return shouldExit;
+    }
+
+    public void setShouldExit(boolean shouldExit) {
+        this.shouldExit = shouldExit;
     }
 
     public void clear() {
