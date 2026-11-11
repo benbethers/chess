@@ -212,16 +212,19 @@ public class PostLoginUI {
 
         GameData selectedGame = games.get(gameNumber - 1);
 
-        if (selectedGame.game() == null) {
-            System.out.println("Could not load the game's board.");
-            return;
-        }
+        GameData observedGame = new GameData(
+                selectedGame.gameID(),
+                selectedGame.whiteUsername(),
+                selectedGame.blackUsername(),
+                selectedGame.gameName(),
+                new ChessGame()
+        );
 
-        state.setCurrentGame(selectedGame);
+        state.setCurrentGame(observedGame);
 
-        System.out.println("Observing " + selectedGame.gameName() + "!");
+        System.out.println("Observing " + observedGame.gameName() + "!");
 
-        chessBoardUI.display(selectedGame.game(), "WHITE");
+        chessBoardUI.display(observedGame.game(), "WHITE");
     }
 
     private void logout() throws Exception {
