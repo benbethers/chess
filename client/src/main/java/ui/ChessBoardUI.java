@@ -32,7 +32,7 @@ public class ChessBoardUI {
 
                 boolean lightSquare = (boardRow + boardCol) % 2 == 1;
 
-                String background = lightSquare ? "\u001B[47m" : "\u001B[40m";
+                String background = lightSquare ? "\u001B[48;2;255;255;255m" : "\u001B[48;2;0;0;0m";
 
                 String symbol = "  ";
 
