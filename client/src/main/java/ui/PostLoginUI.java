@@ -1,5 +1,6 @@
 package ui;
 
+import chess.ChessGame;
 import client.ClientState;
 import client.ServerFacade;
 import model.GameData;
@@ -154,24 +155,33 @@ public class PostLoginUI {
 
         state.setGames(updatedGames);
 
+        GameData joinedGame = null;
+
         for (GameData game : updatedGames) {
             if (game.gameID() == gameID) {
-                state.setCurrentGame(game);
-                state.setPlayerColor(playerColor);
+                joinedGame = new GameData(
+                        game.gameID(),
+                        game.whiteUsername(),
+                        game.blackUsername(),
+                        game.gameName(),
+                        new ChessGame()
+                );
                 break;
             }
         }
 
-        if (state.getCurrentGame() == null
-                || state.getCurrentGame().game() == null) {
-            System.out.println("Joined game, but could not load its board.");
+        if (joinedGame == null) {
+            System.out.println("Joined game, but could not reload its information.");
             return;
         }
+
+        state.setCurrentGame(joinedGame);
+        state.setPlayerColor(playerColor);
 
         System.out.println("Successfully joined game!");
 
         chessBoardUI.display(
-                state.getCurrentGame().game(),
+                joinedGame.game(),
                 playerColor
         );
     }
