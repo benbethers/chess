@@ -43,7 +43,7 @@ public class PostLoginUI {
                     case "5" -> observeGame();
                     case "6" -> logout();
                     case "7" -> {
-                        state.clear();
+                        state.setShouldExit(true);
                         return;
                     }
                     default -> System.out.println("Invalid option.");

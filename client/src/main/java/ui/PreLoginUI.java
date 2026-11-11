@@ -3,7 +3,6 @@ package ui;
 import model.AuthData;
 import client.ClientState;
 import client.ServerFacade;
-
 import java.util.Scanner;
 
 public class PreLoginUI {
