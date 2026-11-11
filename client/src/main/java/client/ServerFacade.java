@@ -51,7 +51,7 @@ public class ServerFacade {
                 .build();
 
         HttpResponse<String> response = sendRequest(request);
-        checkResponse(response, "Registration");
+        checkResponse(response);
 
         return gson.fromJson(response.body(), AuthData.class);
     }
@@ -74,7 +74,7 @@ public class ServerFacade {
                 .build();
 
         HttpResponse<String> response = sendRequest(request);
-        checkResponse(response, "Login");
+        checkResponse(response);
 
         return gson.fromJson(response.body(), AuthData.class);
     }
@@ -89,7 +89,7 @@ public class ServerFacade {
                 .build();
 
         HttpResponse<String> response = sendRequest(request);
-        checkResponse(response, "Logout");
+        checkResponse(response);
     }
 
     public List<GameData> listGames(String authToken) throws Exception {
@@ -102,7 +102,7 @@ public class ServerFacade {
                 .build();
 
         HttpResponse<String> response = sendRequest(request);
-        checkResponse(response, "Loading games");
+        checkResponse(response);
 
         JsonObject responseJson = gson.fromJson(
                 response.body(),
@@ -133,7 +133,7 @@ public class ServerFacade {
                 .build();
 
         HttpResponse<String> response = sendRequest(request);
-        checkResponse(response, "Creating game");
+        checkResponse(response);
 
         JsonObject responseJson = gson.fromJson(
                 response.body(),
@@ -162,7 +162,7 @@ public class ServerFacade {
                 .build();
 
         HttpResponse<String> response = sendRequest(request);
-        checkResponse(response, "Joining game");
+        checkResponse(response);
     }
 
     private HttpResponse<String> sendRequest(HttpRequest request)
@@ -198,10 +198,8 @@ public class ServerFacade {
         }
     }
 
-    private void checkResponse(
-            HttpResponse<String> response,
-            String operation
-    ) throws Exception {
+    private void checkResponse(HttpResponse<String> response)
+            throws Exception {
 
         int status = response.statusCode();
 
@@ -209,26 +207,26 @@ public class ServerFacade {
             return;
         }
 
-        switch (status) {
-            case 400 -> throw new Exception(
-                    operation + " failed. The provided information was invalid."
+        try {
+            JsonObject errorJson = gson.fromJson(
+                    response.body(),
+                    JsonObject.class
             );
 
-            case 401 -> throw new Exception(
-                    operation + " failed. Try logging in again."
-            );
+            if (errorJson != null && errorJson.has("message")) {
+                String message = errorJson.get("message").getAsString();
 
-            case 403 -> throw new Exception(
-                    operation + " failed. You do not have permission to do this action or the resource does not exist."
-            );
+                if (message.startsWith("Error: ")) {
+                    message = message.substring(7);
+                }
 
-            case 404 -> throw new Exception(
-                    operation + " failed. The resource could not be found."
-            );
+                throw new Exception(message);
+            }
 
-            default -> throw new Exception(
-                    operation + " failed because of a server error. Please try again later."
-            );
-        }
+        } catch (com.google.gson.JsonSyntaxException ignored) {}
+
+        throw new Exception(
+                "The request failed. Please try again."
+        );
     }
 }
