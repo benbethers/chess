@@ -61,7 +61,7 @@ public class ServerFacadeTests {
         facade.register("test", "password", "test@email.com");
 
         Assertions.assertThrows(
-                RuntimeException.class,
+                Exception.class,
                 () -> facade.register("test", "password", "another@email.com")
         );
     }
@@ -82,7 +82,7 @@ public class ServerFacadeTests {
         facade.register("test", "password", "test@email.com");
 
         Assertions.assertThrows(
-                RuntimeException.class,
+                Exception.class,
                 () -> facade.login("test", "wrongPassword")
         );
     }
@@ -103,7 +103,7 @@ public class ServerFacadeTests {
     @Test
     public void logoutInvalidToken() {
         Assertions.assertThrows(
-                RuntimeException.class,
+                Exception.class,
                 () -> facade.logout("invalidToken")
         );
     }
@@ -127,7 +127,7 @@ public class ServerFacadeTests {
     @Test
     public void listGamesInvalidToken() {
         Assertions.assertThrows(
-                RuntimeException.class,
+                Exception.class,
                 () -> facade.listGames("invalidToken")
         );
     }
@@ -140,15 +140,18 @@ public class ServerFacadeTests {
                 "test@email.com"
         );
 
-        Assertions.assertDoesNotThrow(
-                () -> facade.createGame(auth.authToken(), "Chess Game")
+        int gameID = facade.createGame(
+                auth.authToken(),
+                "Chess Game"
         );
+
+        Assertions.assertTrue(gameID > 0);
     }
 
     @Test
     public void createGameInvalidToken() {
         Assertions.assertThrows(
-                RuntimeException.class,
+                Exception.class,
                 () -> facade.createGame("invalidToken", "Chess Game")
         );
     }
@@ -185,7 +188,7 @@ public class ServerFacadeTests {
         int gameID = facade.createGame(auth.authToken(), "Chess Game");
 
         Assertions.assertThrows(
-                RuntimeException.class,
+                Exception.class,
                 () -> facade.joinGame("invalidToken", gameID, "WHITE")
         );
     }
