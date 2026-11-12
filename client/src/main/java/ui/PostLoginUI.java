@@ -133,19 +133,34 @@ public class PostLoginUI {
             return;
         }
 
-        int gameID = games.get(gameNumber - 1).gameID();
+        GameData selectedGame = games.get(gameNumber - 1);
+        String username = state.getAuthData().username();
 
-        System.out.print("Enter your color (WHITE or BLACK): ");
-        String playerColor = scanner.nextLine().trim().toUpperCase();
+        // Check whether the user already occupies a player spot
+        String playerColor = null;
 
-        if (!playerColor.equals("WHITE") && !playerColor.equals("BLACK")) {
-            System.out.println("Invalid player color.");
-            return;
+        if (username.equals(selectedGame.whiteUsername())) {
+            playerColor = "WHITE";
+        } else if (username.equals(selectedGame.blackUsername())) {
+            playerColor = "BLACK";
+        }
+
+        // Ask for a color only if the user is a new player
+        if (playerColor == null) {
+            System.out.print("Enter your color (WHITE or BLACK): ");
+            playerColor = scanner.nextLine().trim().toUpperCase();
+
+            if (!playerColor.equals("WHITE") && !playerColor.equals("BLACK")) {
+                System.out.println("Invalid player color.");
+                return;
+            }
+        } else {
+            System.out.println("Rejoining as " + playerColor + "!");
         }
 
         facade.joinGame(
                 state.getAuthData().authToken(),
-                gameID,
+                selectedGame.gameID(),
                 playerColor
         );
 
@@ -158,7 +173,7 @@ public class PostLoginUI {
         GameData joinedGame = null;
 
         for (GameData game : updatedGames) {
-            if (game.gameID() == gameID) {
+            if (game.gameID() == selectedGame.gameID()) {
                 joinedGame = new GameData(
                         game.gameID(),
                         game.whiteUsername(),
@@ -180,10 +195,7 @@ public class PostLoginUI {
 
         System.out.println("Successfully joined game!");
 
-        chessBoardUI.display(
-                joinedGame.game(),
-                playerColor
-        );
+        chessBoardUI.display(joinedGame.game(), playerColor);
     }
 
     private void observeGame() throws Exception {

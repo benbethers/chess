@@ -45,7 +45,10 @@ public class GameService {
         return gameDAO.listGames();
     }
 
-    public void joinGame(String authToken, int gameID, String playerColor) throws DataAccessException {
+
+    public void joinGame(String authToken, int gameID, String playerColor)
+            throws DataAccessException {
+
         // Verify that the user is logged in
         AuthData auth = authDAO.getAuth(authToken);
         if (auth == null) {
@@ -58,10 +61,16 @@ public class GameService {
             throw new DataAccessException("Game does not exist");
         }
 
+        // Check whether the user is already in the game
+        if (auth.username().equals(game.whiteUsername())
+                || auth.username().equals(game.blackUsername())) {
+            return;
+        }
+
+        // Validate player color for new players
         if (playerColor == null
-            || (!playerColor.equalsIgnoreCase("WHITE")
-            && !playerColor.equalsIgnoreCase("BLACK"))
-        ) {
+                || (!playerColor.equalsIgnoreCase("WHITE")
+                && !playerColor.equalsIgnoreCase("BLACK"))) {
             throw new DataAccessException("Invalid player color");
         }
 
