@@ -61,12 +61,6 @@ public class GameService {
             throw new DataAccessException("Game does not exist");
         }
 
-        // Check whether the user is already in the game
-        if (auth.username().equals(game.whiteUsername())
-                || auth.username().equals(game.blackUsername())) {
-            return;
-        }
-
         // Validate player color for new players
         if (playerColor == null
                 || (!playerColor.equalsIgnoreCase("WHITE")

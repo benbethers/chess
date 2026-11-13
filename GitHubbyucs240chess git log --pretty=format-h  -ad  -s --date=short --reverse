@@ -1,0 +1,139 @@
+f6fcc33 | 2026-09-04 | Initial commit
+3923176 | 2026-09-05 | initial: create note.md
+69b4abb | 2026-09-05 | correct notes.md name
+8296b30 | 2026-09-18 | Try to initiate chess board as nested lists cast to only hold chess pieces
+615e784 | 2026-09-18 | remove board variable and implement reset board function
+a472a93 | 2026-09-18 | implement class variables and basic functions for chess piece class
+3ba497f | 2026-09-18 | implement constructor and class variables for ChessPosition class
+3a21923 | 2026-09-18 | finish class functions for ChessPosition function
+2430d8e | 2026-09-18 | finish constructor for ChessMove class
+2725cf9 | 2026-09-18 | finish cass methods for ChessMove class
+2afbd90 | 2026-09-18 | add switch logic to handle each kind of piece in the piece moves list
+0725c9b | 2026-09-18 | add square occupied function
+b9bad18 | 2026-09-18 | add pawn logic
+7b72fb6 | 2026-09-18 | add pawn capture logic basic
+b977d0d | 2026-09-18 | finish pawn capture logic
+2acf325 | 2026-09-18 | add starting move pawn logic
+ac6e15a | 2026-09-18 | make initial rook logic
+f9a42a4 | 2026-09-18 | turn rook logic into functional bishop logic too
+418e0b0 | 2026-09-18 | Combine rook and bishop logic to create queen logic
+11a3d5a | 2026-09-18 | implement the knight and king logic simutaneously since both are so similar
+f958be7 | 2026-09-18 | fix pawn movement logic and square occupied test
+b334463 | 2026-09-18 | fix ChessPosition getRow method error
+374f001 | 2026-09-18 | implement equals and hashcode override methods
+558bea7 | 2026-09-18 | implement equals method overrides in ChessMove and ChessPiece classes
+556818b | 2026-09-18 | implement hashCode methods for ChessMove and ChessPiece
+8fd244f | 2026-09-18 | Fix equals method test for ChessPiece class
+209687f | 2026-09-19 | fix ChessMove class hashCode method
+20b4556 | 2026-09-19 | implement chess board reset
+7d571d4 | 2026-09-19 | fix reset board method typo
+43f828e | 2026-09-19 | add promotion logic for pawns
+127af8e | 2026-09-30 | add class variables
+93d251c | 2026-09-30 | add getTeamTurn logic
+0f89cde | 2026-09-30 | add setTeamTurn logic
+e077f9a | 2026-09-30 | add remove piece helper function and add valid moves logic
+177fb48 | 2026-10-01 | add validTeamMoves helper function
+8332170 | 2026-10-01 | add makeMove logic
+aa86c5a | 2026-10-01 | add findKing helper function
+2f075c4 | 2026-10-01 | add isInCheck logic
+a5aa834 | 2026-10-02 | add isInCheckmate logic
+870b15e | 2026-10-02 | add inStaleMate logic
+b0659f3 | 2026-10-02 | add get and set board
+dce0a85 | 2026-10-02 | add equals and hashcode methods
+202765e | 2026-10-02 | tests
+9c32c06 | 2026-10-06 | rewrite server main function to start server
+9ef5e01 | 2026-10-06 | determine and add file structure for project
+e9c4f5e | 2026-10-06 | add basic UserData class code
+5dd2d33 | 2026-10-06 | add basic GameData class code
+6b902eb | 2026-10-06 | move accidental UserData code to correct file and add AuthData class code
+5514d24 | 2026-10-06 | add UserDAO interface code
+334e24c | 2026-10-06 | add MemoryUserDAO methods and class code
+efcef27 | 2026-10-10 | add GameDAO interface code
+53b2a20 | 2026-10-10 | add create game method and basic MemoryGameDAO class code structure
+5da06ed | 2026-10-10 | add getGame and updateGame methods
+cef0eac | 2026-10-10 | add listGames method
+afdcf1b | 2026-10-10 | add listGames method comment
+9f323fc | 2026-10-12 | add AuthDAO interface code
+57e2b28 | 2026-10-12 | add MemoryAuthDAO class code and methods
+08a57f9 | 2026-10-16 | add UserrService code and methods and start on GameService
+31e4631 | 2026-10-16 | add game service code and clear service code, add clear methods to the DAO interfaces
+5b9c322 | 2026-10-16 | implement clear methods
+2718429 | 2026-10-16 | add Server class constructor code
+9e7baae | 2026-10-18 | add delete data and register user endpoints
+3d7eeda | 2026-10-18 | add session endpoint logic
+33de2f1 | 2026-10-18 | add game endpoint logic
+77f1b94 | 2026-10-18 | implement UserServiceTest tests
+2632026 | 2026-10-20 | implement GameSericeTest tests
+cae1abb | 2026-10-20 | implement AuthServiceTest file tests
+497c332 | 2026-10-20 | fix typo in service package for UserServiceTest file
+353deb9 | 2026-10-20 | remove unused import and mark test/java folder to test root for the server root
+c7b493d | 2026-10-22 | fix code quality in chess game and chess piece logic
+dc21cfb | 2026-10-22 | save final changes
+c9b1722 | 2026-10-22 | change Server.java for code quality
+b365ff4 | 2026-10-25 | add MySQL DAO files
+e1e0551 | 2026-10-25 | paste files from phase 4 starter code
+7e0a458 | 2026-10-25 | createAuth SQL method
+1f4a2d8 | 2026-10-25 | getAuth SQL method
+98f1f6b | 2026-10-25 | deleteAuth SQL method
+eba49b2 | 2026-10-25 | clear SQL method
+63a1e20 | 2026-10-25 | createGame MySQL method
+2a18e06 | 2026-10-25 | getGame MySQL method
+6c0bfef | 2026-10-26 | listGame MySQL method
+258e9e3 | 2026-10-26 | updateGame MySQL method
+74f1e1c | 2026-10-26 | clear MySQL method
+5713899 | 2026-10-27 | createUser MySQL method
+730fecc | 2026-10-27 | getUser MySQL method
+7c8bbed | 2026-10-27 | clear MySQL method
+e53b261 | 2026-10-28 | createTable MySQL method
+3e248bb | 2026-10-28 | save change
+3c1e016 | 2026-10-29 | UserService BCryot changes
+e9ffa3d | 2026-10-29 | fix createTables method location
+a185879 | 2026-10-30 | MySQLAuthDAOTest tests file
+99a96fd | 2026-10-30 | MySQLUserTest tests file
+154613a | 2026-10-30 | MySQLGameDAOTest tests file
+a5ced46 | 2026-10-30 | Add test comments
+1d3f82b | 2026-10-31 | Server.js code quality changes
+23ebcaf | 2026-10-31 | split create and get auth tests
+48dd9d2 | 2026-10-31 | split create and get game method
+70fa0ff | 2026-10-31 | split create and get users method
+17fb317 | 2026-10-31 | add sql game tests
+a215aa5 | 2026-10-31 | correct file structure
+3c5a562 | 2026-11-01 | correct file structure
+65d2320 | 2026-11-01 | make test file changes
+6466c82 | 2026-11-01 | add http client
+f903281 | 2026-11-01 | create all needed files for the project
+3a28b6f | 2026-11-01 | add register method
+1fa427a | 2026-11-01 | add login method to server facade
+26e4eac | 2026-11-01 | add logout method
+b3c67d6 | 2026-11-01 | add list games method
+eaeec65 | 2026-11-01 | add create game method
+353bbfe | 2026-11-01 | add the join game method
+33cdabf | 2026-11-01 | add clear database before each test
+5f926c5 | 2026-11-01 | add registrar method test
+2b5ad88 | 2026-11-01 | add logout and login positive and negative tests
+9921352 | 2026-11-01 | list games positive and negative test
+38aa8a1 | 2026-11-01 | create game tests
+b55b5e2 | 2026-11-01 | join game tests
+ae41fcd | 2026-11-04 | client state file
+ec112c1 | 2026-11-06 | make pre login UI
+f40be10 | 2026-11-07 | add post login UI
+9df5b74 | 2026-11-07 | add repl functionality
+dab1d17 | 2026-11-09 | chessboard UI
+5683a77 | 2026-11-09 | add board game display after successfully joined game
+c7156eb | 2026-11-09 | tweak list games functionality
+7353c29 | 2026-11-09 | correct and add functionality for join game method
+0416f8c | 2026-11-09 | fix chess board UI to be color specific
+82629df | 2026-11-09 | add alternating square colors
+b785054 | 2026-11-09 | change cchess color display, use blue for black and red for white
+ca6a731 | 2026-11-10 | add observe game functionality
+800f404 | 2026-11-10 | add client state exit methods
+148f181 | 2026-11-10 | fix pre login UI
+cbb22e9 | 2026-11-10 | put it all together
+bd1533a | 2026-11-11 | add error handling for server errors
+6685914 | 2026-11-11 | correct server facade error handling
+680c68d | 2026-11-11 | change UI accordingly
+92d1b5d | 2026-11-11 | fix join game method
+d39c77b | 2026-11-11 | fix observe game
+0833f09 | 2026-11-11 | correct the chess board light square color
+269697a | 2026-11-12 | if a player is already joined in a game they will automatically be entered in as the color they were
+6b1cfe5 | 2026-11-12 | fix server facade tests
