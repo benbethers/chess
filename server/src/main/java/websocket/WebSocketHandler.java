@@ -30,4 +30,46 @@ public class WebSocketHandler {
         this.gameDAO = gameDAO;
         this.authDAO = authDAO;
     }
+
+    public void connect(Session session, String commandJson) {
+        handle(session, commandJson);
+    }
+
+    public void handle(Session session, String commandJson) {
+        UserGameCommand command;
+
+        try {
+            command = gson.fromJson(commandJson, UserGameCommand.class);
+
+            if (command == null || command.getCommandType() == null) {
+                throw new DataAccessException("Invalid command");
+            }
+
+            AuthData auth = authDAO.getAuth(command.getAuthToken());
+
+            if (auth == null) {
+                throw new DataAccessException("Invalid authentication token");
+            }
+
+            int gameID = command.getGameID();
+            GameData game = gameDAO.getGame(gameID);
+
+            if (game == null) {
+                throw new DataAccessException("Game does not exist");
+            }
+
+            switch (command.getCommandType()) {
+                case CONNECT -> connect(session, auth.username(), game);
+                case MAKE_MOVE -> throw new DataAccessException(
+                        "Move handling requires a move command"
+                );
+                case LEAVE -> leave(gameID, auth.username());
+                case RESIGN -> resign(gameID, auth.username());
+            }
+        } catch (Exception e) {
+            sendError(session, e.getMessage() == null
+                    ? "Invalid command"
+                    : e.getMessage());
+        }
+    }
 }
