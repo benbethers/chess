@@ -121,4 +121,31 @@ public class WebSocketHandler {
                 new NotificationMessage(username + " left the game.")
         );
     }
+
+    private void resign(int gameID, String username) throws DataAccessException {
+        GameData game = gameDAO.getGame(gameID);
+
+        if (game == null) {
+            throw new DataAccessException("Game does not exist");
+        }
+
+        if (!username.equals(game.whiteUsername())
+                && !username.equals(game.blackUsername())) {
+            throw new DataAccessException("Observers cannot resign");
+        }
+
+        connections.broadcast(
+                gameID,
+                new NotificationMessage(username + " resigned.")
+        );
+    }
+
+    private void sendError(Session session, String message) {
+        try {
+            session.getRemote().sendString(
+                    gson.toJson(new ErrorMessage(message))
+            );
+        } catch (Exception ignored) {
+        }
+    }
 }
