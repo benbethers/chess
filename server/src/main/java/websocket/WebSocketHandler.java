@@ -88,4 +88,37 @@ public class WebSocketHandler {
                 new NotificationMessage(username + " has joined the game.")
         );
     }
+
+    private void leave(int gameID, String username) throws DataAccessException {
+        GameData game = gameDAO.getGame(gameID);
+
+        if (game == null) {
+            throw new DataAccessException("Game does not exist");
+        }
+
+        if (username.equals(game.whiteUsername())) {
+            gameDAO.updateGame(new GameData(
+                    game.gameID(),
+                    null,
+                    game.blackUsername(),
+                    game.gameName(),
+                    game.game()
+            ));
+        } else if (username.equals(game.blackUsername())) {
+            gameDAO.updateGame(new GameData(
+                    game.gameID(),
+                    game.whiteUsername(),
+                    null,
+                    game.gameName(),
+                    game.game()
+            ));
+        }
+
+        connections.remove(gameID, username);
+
+        connections.broadcast(
+                gameID,
+                new NotificationMessage(username + " left the game.")
+        );
+    }
 }
