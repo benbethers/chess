@@ -9,6 +9,8 @@ import model.GameData;
 import service.ClearService;
 import service.GameService;
 import service.UserService;
+import websocket.ConnectionManager;
+import websocket.WebSocketHandler;
 
 import java.util.Collection;
 import java.util.Map;
@@ -21,6 +23,8 @@ public class Server {
     private final ClearService clearService;
     private final UserService userService;
     private final GameService gameService;
+    private final ConnectionManager connectionManager;
+    private final WebSocketHandler webSocketHandler;
 
     public Server() {
         javalin = Javalin.create(
@@ -31,6 +35,13 @@ public class Server {
         var userDAO = new MySQLUserDAO();
         var gameDAO = new MySQLGameDAO();
         var authDAO = new MySQLAuthDAO();
+
+        connectionManager = new ConnectionManager();
+        webSocketHandler = new WebSocketHandler(
+                connectionManager,
+                gameDAO,
+                authDAO
+        );
 
         // Initialize services
         clearService = new ClearService(userDAO, gameDAO, authDAO);
@@ -44,6 +55,15 @@ public class Server {
         registerListGamesEndpoint();
         registerCreateGameEndpoint();
         registerJoinGameEndpoint();
+        registerWebSocketEndpoint();
+    }
+
+    private void registerWebSocketEndpoint() {
+        javalin.ws("/ws", ws -> {
+            ws.onMessage(ctx ->
+                    webSocketHandler.handle(ctx.session, ctx.message())
+            );
+        });
     }
 
     // Clear all data (DELETE /db)
