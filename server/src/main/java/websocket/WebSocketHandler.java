@@ -72,4 +72,20 @@ public class WebSocketHandler {
                     : e.getMessage());
         }
     }
+
+    private void connect(Session session, String username, GameData game) {
+        connections.add(game.gameID(), username, session);
+
+        connections.sendToUser(
+                game.gameID(),
+                username,
+                new LoadGameMessage(game.game())
+        );
+
+        connections.broadcastExcept(
+                game.gameID(),
+                username,
+                new NotificationMessage(username + " has joined the game.")
+        );
+    }
 }
