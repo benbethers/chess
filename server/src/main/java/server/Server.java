@@ -71,6 +71,7 @@ public class Server {
         javalin.delete("/db", ctx -> {
             try {
                 clearService.clear();
+                webSocketHandler.clearFinishedGames();
                 sendJson(ctx, 200, Map.of());
             } catch (DataAccessException e) {
                 sendError(ctx, 500, e.getMessage());
