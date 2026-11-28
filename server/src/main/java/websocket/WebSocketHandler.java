@@ -43,12 +43,18 @@ public class WebSocketHandler {
     public void handle(Session session, String commandJson) {
         try {
             JsonObject json = gson.fromJson(commandJson, JsonObject.class);
+
+            if (json == null) {
+                throw new DataAccessException("Invalid command");
+            }
+
             UserGameCommand command = gson.fromJson(
                     json,
                     UserGameCommand.class
             );
 
-            if (command == null || command.getCommandType() == null
+            if (command == null
+                    || command.getCommandType() == null
                     || command.getAuthToken() == null
                     || command.getGameID() == null) {
                 throw new DataAccessException("Invalid command");
@@ -70,7 +76,6 @@ public class WebSocketHandler {
             switch (command.getCommandType()) {
                 case CONNECT -> connect(session, auth.username(), game);
                 case MAKE_MOVE -> makeMove(
-                        session,
                         auth.username(),
                         game,
                         json
@@ -78,14 +83,22 @@ public class WebSocketHandler {
                 case LEAVE -> leave(gameID, auth.username());
                 case RESIGN -> resign(gameID, auth.username());
             }
+
         } catch (Exception e) {
-            sendError(session, e.getMessage() == null
-                    ? "Invalid command"
-                    : e.getMessage());
+            sendError(
+                    session,
+                    e.getMessage() == null
+                            ? "Invalid command"
+                            : e.getMessage()
+            );
         }
     }
 
-    private void connect(Session session, String username, GameData game) {
+    private void connect(
+            Session session,
+            String username,
+            GameData game
+    ) {
         connections.add(game.gameID(), username, session);
 
         connections.sendToUser(
@@ -97,21 +110,23 @@ public class WebSocketHandler {
         connections.broadcastExcept(
                 game.gameID(),
                 username,
-                new NotificationMessage(username + " has joined the game.")
+                new NotificationMessage(
+                        username + " has joined the game."
+                )
         );
     }
 
     private void makeMove(
-            Session session,
             String username,
             GameData game,
             JsonObject json
     ) throws Exception {
         int gameID = game.gameID();
+        ChessGame chessGame = game.game();
 
         if (finishedGames.contains(gameID)
-                || game.game().isInCheckmate(game.game().getTeamTurn())
-                || game.game().isInStalemate(game.game().getTeamTurn())) {
+                || chessGame.isInCheckmate(chessGame.getTeamTurn())
+                || chessGame.isInStalemate(chessGame.getTeamTurn())) {
             throw new DataAccessException("Game is over");
         }
 
@@ -122,10 +137,12 @@ public class WebSocketHandler {
         } else if (username.equals(game.blackUsername())) {
             playerColor = TeamColor.BLACK;
         } else {
-            throw new DataAccessException("Observers cannot make moves");
+            throw new DataAccessException(
+                    "Observers cannot make moves"
+            );
         }
 
-        if (playerColor != game.game().getTeamTurn()) {
+        if (playerColor != chessGame.getTeamTurn()) {
             throw new DataAccessException("It is not your turn");
         }
 
@@ -142,27 +159,26 @@ public class WebSocketHandler {
             throw new DataAccessException("Invalid move");
         }
 
-        ChessGame updatedGame = game.game();
-        updatedGame.makeMove(move);
+        chessGame.makeMove(move);
 
         gameDAO.updateGame(new GameData(
                 game.gameID(),
                 game.whiteUsername(),
                 game.blackUsername(),
                 game.gameName(),
-                updatedGame
+                chessGame
         ));
 
         connections.sendToUser(
                 gameID,
                 username,
-                new LoadGameMessage(updatedGame)
+                new LoadGameMessage(chessGame)
         );
 
         connections.broadcastExcept(
                 gameID,
                 username,
-                new LoadGameMessage(updatedGame)
+                new LoadGameMessage(chessGame)
         );
 
         connections.broadcastExcept(
@@ -171,9 +187,9 @@ public class WebSocketHandler {
                 new NotificationMessage(username + " made a move.")
         );
 
-        TeamColor nextTurn = updatedGame.getTeamTurn();
+        TeamColor nextTurn = chessGame.getTeamTurn();
 
-        if (updatedGame.isInCheckmate(nextTurn)) {
+        if (chessGame.isInCheckmate(nextTurn)) {
             finishedGames.add(gameID);
 
             connections.broadcast(
@@ -182,23 +198,29 @@ public class WebSocketHandler {
                             nextTurn + " is in checkmate."
                     )
             );
-        } else if (updatedGame.isInStalemate(nextTurn)) {
+        } else if (chessGame.isInStalemate(nextTurn)) {
             finishedGames.add(gameID);
 
             connections.broadcast(
                     gameID,
-                    new NotificationMessage("The game ended in stalemate.")
+                    new NotificationMessage(
+                            "The game ended in stalemate."
+                    )
             );
-        } else if (updatedGame.isInCheck(nextTurn)) {
+        } else if (chessGame.isInCheck(nextTurn)) {
             connections.broadcast(
                     gameID,
-                    new NotificationMessage(nextTurn + " is in check.")
+                    new NotificationMessage(
+                            nextTurn + " is in check."
+                    )
             );
         }
     }
 
-    private void leave(int gameID, String username)
-            throws DataAccessException {
+    private void leave(
+            int gameID,
+            String username
+    ) throws DataAccessException {
         GameData game = gameDAO.getGame(gameID);
 
         if (game == null) {
@@ -227,12 +249,16 @@ public class WebSocketHandler {
 
         connections.broadcast(
                 gameID,
-                new NotificationMessage(username + " left the game.")
+                new NotificationMessage(
+                        username + " left the game."
+                )
         );
     }
 
-    private void resign(int gameID, String username)
-            throws DataAccessException {
+    private void resign(
+            int gameID,
+            String username
+    ) throws DataAccessException {
         GameData game = gameDAO.getGame(gameID);
 
         if (game == null) {
@@ -241,7 +267,9 @@ public class WebSocketHandler {
 
         if (!username.equals(game.whiteUsername())
                 && !username.equals(game.blackUsername())) {
-            throw new DataAccessException("Observers cannot resign");
+            throw new DataAccessException(
+                    "Observers cannot resign"
+            );
         }
 
         if (finishedGames.contains(gameID)
