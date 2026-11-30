@@ -3,6 +3,7 @@ package ui;
 import chess.ChessGame;
 import client.ClientState;
 import client.ServerFacade;
+import client.WebSocketClient;
 import model.GameData;
 
 import java.util.List;
@@ -14,6 +15,8 @@ public class PostLoginUI {
     private final ClientState state;
     private final Scanner scanner;
     private final ChessBoardUI chessBoardUI = new ChessBoardUI();
+
+    private WebSocketClient webSocketClient;
 
     public PostLoginUI(ServerFacade facade, ClientState state, Scanner scanner) {
         this.facade = facade;
@@ -136,7 +139,6 @@ public class PostLoginUI {
         GameData selectedGame = games.get(gameNumber - 1);
         String username = state.getAuthData().username();
 
-        // Check whether the user already occupies a player spot
         String playerColor = null;
 
         if (username.equals(selectedGame.whiteUsername())) {
@@ -145,7 +147,6 @@ public class PostLoginUI {
             playerColor = "BLACK";
         }
 
-        // Ask for a color only if the user is a new player
         if (playerColor == null) {
             System.out.print("Enter your color (WHITE or BLACK): ");
             playerColor = scanner.nextLine().trim().toUpperCase();
@@ -174,13 +175,7 @@ public class PostLoginUI {
 
         for (GameData game : updatedGames) {
             if (game.gameID() == selectedGame.gameID()) {
-                joinedGame = new GameData(
-                        game.gameID(),
-                        game.whiteUsername(),
-                        game.blackUsername(),
-                        game.gameName(),
-                        new ChessGame()
-                );
+                joinedGame = game;
                 break;
             }
         }
@@ -195,7 +190,7 @@ public class PostLoginUI {
 
         System.out.println("Successfully joined game!");
 
-        chessBoardUI.display(joinedGame.game(), playerColor);
+        connectToGame(joinedGame.gameID(), playerColor);
     }
 
     private void observeGame() throws Exception {
@@ -224,24 +219,62 @@ public class PostLoginUI {
 
         GameData selectedGame = games.get(gameNumber - 1);
 
-        GameData observedGame = new GameData(
-                selectedGame.gameID(),
-                selectedGame.whiteUsername(),
-                selectedGame.blackUsername(),
-                selectedGame.gameName(),
-                new ChessGame()
+        state.setCurrentGame(selectedGame);
+        state.setPlayerColor("WHITE");
+
+        System.out.println("Observing " + selectedGame.gameName() + "!");
+
+        connectToGame(selectedGame.gameID(), "WHITE");
+    }
+
+    private void connectToGame(int gameID, String boardColor) throws Exception {
+        if (webSocketClient != null) {
+            webSocketClient.disconnect();
+        }
+
+        webSocketClient = new WebSocketClient(8080);
+
+        webSocketClient.setGameHandler(game -> {
+            GameData currentGame = state.getCurrentGame();
+
+            if (currentGame != null) {
+                GameData updatedGame = new GameData(
+                        currentGame.gameID(),
+                        currentGame.whiteUsername(),
+                        currentGame.blackUsername(),
+                        currentGame.gameName(),
+                        game
+                );
+
+                state.setCurrentGame(updatedGame);
+            }
+
+            chessBoardUI.display(game, boardColor);
+        });
+
+        webSocketClient.setNotificationHandler(message ->
+                System.out.println("\n" + message)
         );
 
-        state.setCurrentGame(observedGame);
+        webSocketClient.setErrorHandler(message ->
+                System.out.println("\nError: " + message)
+        );
 
-        System.out.println("Observing " + observedGame.gameName() + "!");
-
-        chessBoardUI.display(observedGame.game(), "WHITE");
+        webSocketClient.connect(
+                state.getAuthData().authToken(),
+                gameID
+        );
     }
 
     private void logout() throws Exception {
+        if (webSocketClient != null) {
+            webSocketClient.disconnect();
+            webSocketClient = null;
+        }
+
         facade.logout(state.getAuthData().authToken());
         state.clear();
+
         System.out.println("Successfully logged out.");
     }
 }
