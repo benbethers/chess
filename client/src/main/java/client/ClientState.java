@@ -1,3 +1,4 @@
+
 package client;
 
 import model.AuthData;
@@ -11,6 +12,7 @@ public class ClientState {
     private List<GameData> games;
     private GameData currentGame;
     private String playerColor;
+    private WebSocketClient webSocketClient;
     private boolean shouldExit = false;
 
     public AuthData getAuthData() {
@@ -45,8 +47,20 @@ public class ClientState {
         this.playerColor = playerColor;
     }
 
+    public WebSocketClient getWebSocketClient() {
+        return webSocketClient;
+    }
+
+    public void setWebSocketClient(WebSocketClient webSocketClient) {
+        this.webSocketClient = webSocketClient;
+    }
+
     public boolean isLoggedIn() {
         return authData != null;
+    }
+
+    public boolean isInGame() {
+        return currentGame != null && webSocketClient != null;
     }
 
     public boolean shouldExit() {
@@ -58,9 +72,14 @@ public class ClientState {
     }
 
     public void clear() {
+        if (webSocketClient != null) {
+            webSocketClient.disconnect();
+        }
+
         authData = null;
         games = null;
         currentGame = null;
         playerColor = null;
+        webSocketClient = null;
     }
 }
