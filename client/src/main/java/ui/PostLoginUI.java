@@ -1,6 +1,6 @@
+
 package ui;
 
-import chess.ChessGame;
 import client.ClientState;
 import client.ServerFacade;
 import client.WebSocketClient;
@@ -15,8 +15,6 @@ public class PostLoginUI {
     private final ClientState state;
     private final Scanner scanner;
     private final ChessBoardUI chessBoardUI = new ChessBoardUI();
-
-    private WebSocketClient webSocketClient;
 
     public PostLoginUI(ServerFacade facade, ClientState state, Scanner scanner) {
         this.facade = facade;
@@ -228,13 +226,15 @@ public class PostLoginUI {
     }
 
     private void connectToGame(int gameID, String boardColor) throws Exception {
-        if (webSocketClient != null) {
-            webSocketClient.disconnect();
+        WebSocketClient currentClient = state.getWebSocketClient();
+
+        if (currentClient != null) {
+            currentClient.disconnect();
         }
 
-        webSocketClient = new WebSocketClient(8080);
+        WebSocketClient newClient = new WebSocketClient(8080);
 
-        webSocketClient.setGameHandler(game -> {
+        newClient.setGameHandler(game -> {
             GameData currentGame = state.getCurrentGame();
 
             if (currentGame != null) {
@@ -252,24 +252,27 @@ public class PostLoginUI {
             chessBoardUI.display(game, boardColor);
         });
 
-        webSocketClient.setNotificationHandler(message ->
+        newClient.setNotificationHandler(message ->
                 System.out.println("\n" + message)
         );
 
-        webSocketClient.setErrorHandler(message ->
+        newClient.setErrorHandler(message ->
                 System.out.println("\nError: " + message)
         );
 
-        webSocketClient.connect(
+        state.setWebSocketClient(newClient);
+
+        newClient.connect(
                 state.getAuthData().authToken(),
                 gameID
         );
     }
 
     private void logout() throws Exception {
-        if (webSocketClient != null) {
-            webSocketClient.disconnect();
-            webSocketClient = null;
+        WebSocketClient currentClient = state.getWebSocketClient();
+
+        if (currentClient != null) {
+            currentClient.disconnect();
         }
 
         facade.logout(state.getAuthData().authToken());
