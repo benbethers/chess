@@ -1,4 +1,3 @@
-
 package client;
 
 import model.AuthData;
@@ -71,15 +70,20 @@ public class ClientState {
         this.shouldExit = shouldExit;
     }
 
-    public void clear() {
+    public void clearCurrentGame() {
         if (webSocketClient != null) {
             webSocketClient.disconnect();
         }
 
-        authData = null;
-        games = null;
         currentGame = null;
         playerColor = null;
         webSocketClient = null;
+    }
+
+    public void clear() {
+        clearCurrentGame();
+
+        authData = null;
+        games = null;
     }
 }
