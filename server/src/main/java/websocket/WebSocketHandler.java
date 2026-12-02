@@ -1,8 +1,9 @@
+
 package websocket;
 
 import chess.ChessGame;
-import chess.ChessMove;
 import chess.ChessGame.TeamColor;
+import chess.ChessMove;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import dataaccess.AuthDAO;
@@ -20,6 +21,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class WebSocketHandler {
+
     private final ConnectionManager connections;
     private final GameDAO gameDAO;
     private final AuthDAO authDAO;
@@ -42,6 +44,10 @@ public class WebSocketHandler {
 
     public void handle(Session session, String commandJson) {
         try {
+            if (commandJson == null || commandJson.isBlank()) {
+                throw new DataAccessException("Invalid command");
+            }
+
             JsonObject json = gson.fromJson(commandJson, JsonObject.class);
 
             if (json == null) {
@@ -75,12 +81,15 @@ public class WebSocketHandler {
 
             switch (command.getCommandType()) {
                 case CONNECT -> connect(session, auth.username(), game);
+
                 case MAKE_MOVE -> makeMove(
                         auth.username(),
                         game,
                         json
                 );
+
                 case LEAVE -> leave(gameID, auth.username());
+
                 case RESIGN -> resign(gameID, auth.username());
             }
 
@@ -99,16 +108,18 @@ public class WebSocketHandler {
             String username,
             GameData game
     ) {
-        connections.add(game.gameID(), username, session);
+        int gameID = game.gameID();
+
+        connections.add(gameID, username, session);
 
         connections.sendToUser(
-                game.gameID(),
+                gameID,
                 username,
                 new LoadGameMessage(game.game())
         );
 
         connections.broadcastExcept(
-                game.gameID(),
+                gameID,
                 username,
                 new NotificationMessage(
                         username + " has joined the game."
@@ -121,6 +132,7 @@ public class WebSocketHandler {
             GameData game,
             JsonObject json
     ) throws Exception {
+
         int gameID = game.gameID();
         ChessGame chessGame = game.game();
 
@@ -155,7 +167,9 @@ public class WebSocketHandler {
                 ChessMove.class
         );
 
-        if (move == null) {
+        if (move == null
+                || move.getStartPosition() == null
+                || move.getEndPosition() == null) {
             throw new DataAccessException("Invalid move");
         }
 
@@ -198,6 +212,7 @@ public class WebSocketHandler {
                             nextTurn + " is in checkmate."
                     )
             );
+
         } else if (chessGame.isInStalemate(nextTurn)) {
             finishedGames.add(gameID);
 
@@ -207,6 +222,7 @@ public class WebSocketHandler {
                             "The game ended in stalemate."
                     )
             );
+
         } else if (chessGame.isInCheck(nextTurn)) {
             connections.broadcast(
                     gameID,
@@ -221,6 +237,7 @@ public class WebSocketHandler {
             int gameID,
             String username
     ) throws DataAccessException {
+
         GameData game = gameDAO.getGame(gameID);
 
         if (game == null) {
@@ -235,6 +252,7 @@ public class WebSocketHandler {
                     game.gameName(),
                     game.game()
             ));
+
         } else if (username.equals(game.blackUsername())) {
             gameDAO.updateGame(new GameData(
                     game.gameID(),
@@ -259,6 +277,7 @@ public class WebSocketHandler {
             int gameID,
             String username
     ) throws DataAccessException {
+
         GameData game = gameDAO.getGame(gameID);
 
         if (game == null) {
@@ -292,9 +311,11 @@ public class WebSocketHandler {
 
     private void sendError(Session session, String message) {
         try {
-            session.getRemote().sendString(
-                    gson.toJson(new ErrorMessage(message))
-            );
+            if (session != null && session.isOpen()) {
+                session.getRemote().sendString(
+                        gson.toJson(new ErrorMessage(message))
+                );
+            }
         } catch (Exception ignored) {
         }
     }
