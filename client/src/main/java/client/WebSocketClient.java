@@ -16,7 +16,7 @@ public class WebSocketClient implements WebSocket.Listener {
     private final Gson gson = new Gson();
     private final int port;
 
-    private WebSocket webSocket;
+    private volatile WebSocket webSocket;
     private String authToken;
     private int gameID;
 
@@ -57,6 +57,11 @@ public class WebSocketClient implements WebSocket.Listener {
     }
 
     public void makeMove(ChessMove move) {
+        if (move == null) {
+            errorHandler.accept("Invalid move.");
+            return;
+        }
+
         sendCommand("MAKE_MOVE", move);
     }
 
@@ -69,7 +74,9 @@ public class WebSocketClient implements WebSocket.Listener {
     }
 
     private void sendCommand(String commandType, ChessMove move) {
-        if (webSocket == null) {
+        WebSocket currentSocket = webSocket;
+
+        if (currentSocket == null || currentSocket.isOutputClosed()) {
             errorHandler.accept("WebSocket is not connected.");
             return;
         }
@@ -84,7 +91,16 @@ public class WebSocketClient implements WebSocket.Listener {
             command.add("move", gson.toJsonTree(move));
         }
 
-        webSocket.sendText(gson.toJson(command), true);
+        currentSocket.sendText(gson.toJson(command), true)
+                .whenComplete((result, error) -> {
+                    if (error != null) {
+                        errorHandler.accept(
+                                error.getMessage() == null
+                                        ? "Could not send WebSocket command."
+                                        : error.getMessage()
+                        );
+                    }
+                });
     }
 
     @Override
@@ -99,11 +115,13 @@ public class WebSocketClient implements WebSocket.Listener {
             CharSequence data,
             boolean last
     ) {
-        messageBuffer.append(data);
+        synchronized (messageBuffer) {
+            messageBuffer.append(data);
 
-        if (last) {
-            handleMessage(messageBuffer.toString());
-            messageBuffer.setLength(0);
+            if (last) {
+                handleMessage(messageBuffer.toString());
+                messageBuffer.setLength(0);
+            }
         }
 
         webSocket.request(1);
@@ -114,7 +132,9 @@ public class WebSocketClient implements WebSocket.Listener {
         try {
             JsonObject message = gson.fromJson(json, JsonObject.class);
 
-            if (message == null || !message.has("serverMessageType")) {
+            if (message == null
+                    || !message.has("serverMessageType")
+                    || message.get("serverMessageType").isJsonNull()) {
                 errorHandler.accept("Invalid server message.");
                 return;
             }
@@ -123,16 +143,27 @@ public class WebSocketClient implements WebSocket.Listener {
 
             switch (type) {
                 case "LOAD_GAME" -> {
+                    if (!message.has("game") || message.get("game").isJsonNull()) {
+                        errorHandler.accept("Server sent an invalid game.");
+                        return;
+                    }
+
                     ChessGame game = gson.fromJson(
                             message.get("game"),
                             ChessGame.class
                     );
+
+                    if (game == null) {
+                        errorHandler.accept("Could not load game.");
+                        return;
+                    }
 
                     gameHandler.accept(game);
                 }
 
                 case "NOTIFICATION" -> {
                     String notification = message.has("message")
+                            && !message.get("message").isJsonNull()
                             ? message.get("message").getAsString()
                             : "";
 
@@ -141,6 +172,7 @@ public class WebSocketClient implements WebSocket.Listener {
 
                 case "ERROR" -> {
                     String error = message.has("errorMessage")
+                            && !message.get("errorMessage").isJsonNull()
                             ? message.get("errorMessage").getAsString()
                             : "Unknown server error.";
 
@@ -158,7 +190,24 @@ public class WebSocketClient implements WebSocket.Listener {
     }
 
     @Override
+    public CompletionStage<?> onClose(
+            WebSocket webSocket,
+            int statusCode,
+            String reason
+    ) {
+        if (this.webSocket == webSocket) {
+            this.webSocket = null;
+        }
+
+        return null;
+    }
+
+    @Override
     public void onError(WebSocket webSocket, Throwable error) {
+        if (this.webSocket == webSocket) {
+            this.webSocket = null;
+        }
+
         errorHandler.accept(
                 error.getMessage() == null
                         ? "WebSocket connection error."
@@ -167,13 +216,22 @@ public class WebSocketClient implements WebSocket.Listener {
     }
 
     public void disconnect() {
-        if (webSocket != null) {
-            webSocket.sendClose(
-                    WebSocket.NORMAL_CLOSURE,
-                    "Client disconnected"
-            );
+        WebSocket currentSocket = webSocket;
+        webSocket = null;
 
-            webSocket = null;
+        if (currentSocket != null) {
+            try {
+                currentSocket.sendClose(
+                        WebSocket.NORMAL_CLOSURE,
+                        "Client disconnected"
+                ).whenComplete((result, error) -> {
+                    if (error != null) {
+                        currentSocket.abort();
+                    }
+                });
+            } catch (Exception e) {
+                currentSocket.abort();
+            }
         }
     }
 }
