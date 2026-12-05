@@ -63,6 +63,10 @@ public class Server {
             ws.onMessage(ctx ->
                     webSocketHandler.handle(ctx.session, ctx.message())
             );
+
+            ws.onClose(ctx ->
+                    webSocketHandler.handleDisconnect(ctx.session)
+            );
         });
     }
 
