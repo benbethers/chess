@@ -1,3 +1,4 @@
+
 package websocket;
 
 import org.eclipse.jetty.websocket.api.Session;
@@ -24,6 +25,37 @@ public class ConnectionManager {
 
             if (gameConnections.isEmpty()) {
                 connections.remove(gameID, gameConnections);
+            }
+        }
+    }
+
+    public boolean isConnected(
+            int gameID,
+            String username,
+            Session session
+    ) {
+        ConcurrentMap<String, Session> gameConnections = connections.get(gameID);
+
+        return gameConnections != null
+                && gameConnections.get(username) == session;
+    }
+
+    public void removeSession(Session session) {
+        if (session == null) {
+            return;
+        }
+
+        for (var gameEntry : connections.entrySet()) {
+            ConcurrentMap<String, Session> gameConnections = gameEntry.getValue();
+
+            for (var userEntry : gameConnections.entrySet()) {
+                if (userEntry.getValue() == session) {
+                    gameConnections.remove(userEntry.getKey(), session);
+                }
+            }
+
+            if (gameConnections.isEmpty()) {
+                connections.remove(gameEntry.getKey(), gameConnections);
             }
         }
     }

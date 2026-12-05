@@ -1,4 +1,3 @@
-
 package websocket;
 
 import chess.ChessGame;
@@ -82,15 +81,20 @@ public class WebSocketHandler {
             switch (command.getCommandType()) {
                 case CONNECT -> connect(session, auth.username(), game);
 
-                case MAKE_MOVE -> makeMove(
-                        auth.username(),
-                        game,
-                        json
-                );
+                case MAKE_MOVE -> {
+                    requireConnection(session, gameID, auth.username());
+                    makeMove(auth.username(), game, json);
+                }
 
-                case LEAVE -> leave(gameID, auth.username());
+                case LEAVE -> {
+                    requireConnection(session, gameID, auth.username());
+                    leave(gameID, auth.username());
+                }
 
-                case RESIGN -> resign(gameID, auth.username());
+                case RESIGN -> {
+                    requireConnection(session, gameID, auth.username());
+                    resign(gameID, auth.username());
+                }
             }
 
         } catch (Exception e) {
@@ -99,6 +103,18 @@ public class WebSocketHandler {
                     e.getMessage() == null
                             ? "Invalid command"
                             : e.getMessage()
+            );
+        }
+    }
+
+    private void requireConnection(
+            Session session,
+            int gameID,
+            String username
+    ) throws DataAccessException {
+        if (!connections.isConnected(gameID, username, session)) {
+            throw new DataAccessException(
+                    "You are not connected to this game"
             );
         }
     }
@@ -303,6 +319,10 @@ public class WebSocketHandler {
                 gameID,
                 new NotificationMessage(username + " resigned.")
         );
+    }
+
+    public void handleDisconnect(Session session) {
+        connections.removeSession(session);
     }
 
     public void clearFinishedGames() {
