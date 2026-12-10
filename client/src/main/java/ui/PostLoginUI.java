@@ -1,9 +1,6 @@
 package ui;
 
-import chess.ChessGame;
 import chess.ChessMove;
-import chess.ChessPiece;
-import chess.ChessPosition;
 import client.ClientState;
 import client.ServerFacade;
 import client.WebSocketClient;
@@ -23,6 +20,7 @@ public class PostLoginUI {
     private final ConsoleInput input;
     private final ChessBoardUI chessBoardUI = new ChessBoardUI();
     private final AtomicBoolean awaitingMoveUpdate = new AtomicBoolean();
+    private final ChessMoveInput moveInput;
 
     public PostLoginUI(
             ServerFacade facade,
@@ -32,6 +30,7 @@ public class PostLoginUI {
         this.facade = facade;
         this.state = state;
         this.input = input;
+        this.moveInput = new ChessMoveInput(input);
     }
 
     public void run() {
@@ -423,41 +422,7 @@ public class PostLoginUI {
         }
 
         try {
-            System.out.print("Enter starting position (example: e2): ");
-            ChessPosition startPosition = readPosition(input.readLine());
-
-            System.out.print("Enter ending position (example: e4): ");
-            ChessPosition endPosition = readPosition(input.readLine());
-
-            ChessPiece.PieceType promotionPiece = null;
-
-            GameData currentGame = state.getCurrentGame();
-
-            if (currentGame != null) {
-                ChessPiece piece = currentGame.game().getBoard().getPiece(startPosition);
-
-                if (piece != null
-                        && piece.getPieceType() == ChessPiece.PieceType.PAWN
-                        && (endPosition.getRow() == 1 || endPosition.getRow() == 8)) {
-
-                    System.out.print("Promote to (QUEEN, ROOK, BISHOP, KNIGHT): ");
-                    String promotion = input.readLine().trim().toUpperCase();
-
-                    promotionPiece = switch (promotion) {
-                        case "QUEEN" -> ChessPiece.PieceType.QUEEN;
-                        case "ROOK" -> ChessPiece.PieceType.ROOK;
-                        case "BISHOP" -> ChessPiece.PieceType.BISHOP;
-                        case "KNIGHT" -> ChessPiece.PieceType.KNIGHT;
-                        default -> throw new IllegalArgumentException("Invalid promotion piece.");
-                    };
-                }
-            }
-
-            ChessMove move = new ChessMove(
-                    startPosition,
-                    endPosition,
-                    promotionPiece
-            );
+            ChessMove move = moveInput.readMove(state.getCurrentGame());
 
             WebSocketClient webSocket = reconnectIfNeeded(true);
             if (webSocket == null || !webSocket.isConnected()) {
@@ -508,21 +473,6 @@ public class PostLoginUI {
         return awaitingMoveUpdate.get()
                 ? "Waiting for the game to update."
                 : "It is not your turn yet.";
-    }
-
-    private ChessPosition readPosition(String input) {
-        input = input.trim().toLowerCase();
-
-        if (!input.matches("[a-h][1-8]")) {
-            throw new IllegalArgumentException(
-                    "Enter a position such as e2 or a7."
-            );
-        }
-
-        int column = input.charAt(0) - 'a' + 1;
-        int row = Character.getNumericValue(input.charAt(1));
-
-        return new ChessPosition(row, column);
     }
 
     private void logout() throws Exception {

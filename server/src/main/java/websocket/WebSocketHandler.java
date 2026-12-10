@@ -217,6 +217,10 @@ public class WebSocketHandler {
                 new NotificationMessage(username + " made a move.")
         );
 
+        notifyGameStatus(gameID, chessGame);
+    }
+
+    private void notifyGameStatus(int gameID, ChessGame chessGame) {
         TeamColor nextTurn = chessGame.getTeamTurn();
 
         if (chessGame.isInCheckmate(nextTurn)) {
