@@ -8,13 +8,24 @@ import com.google.gson.JsonObject;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.WebSocket;
+import java.nio.ByteBuffer;
 import java.util.concurrent.CompletionStage;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 public class WebSocketClient implements WebSocket.Listener {
 
     private final Gson gson = new Gson();
     private final int port;
+    private final HttpClient httpClient = HttpClient.newHttpClient();
+    private final ScheduledExecutorService heartbeatExecutor =
+            Executors.newSingleThreadScheduledExecutor(task -> {
+                Thread thread = new Thread(task, "chess-websocket-heartbeat");
+                thread.setDaemon(true);
+                return thread;
+            });
 
     private volatile WebSocket webSocket;
     private String authToken;
@@ -48,7 +59,7 @@ public class WebSocketClient implements WebSocket.Listener {
 
         URI uri = URI.create("ws://localhost:" + port + "/ws");
 
-        HttpClient.newHttpClient()
+        httpClient
                 .newWebSocketBuilder()
                 .buildAsync(uri, this)
                 .join();
@@ -56,13 +67,13 @@ public class WebSocketClient implements WebSocket.Listener {
         sendCommand("CONNECT", null);
     }
 
-    public void makeMove(ChessMove move) {
+    public boolean makeMove(ChessMove move) {
         if (move == null) {
             errorHandler.accept("Invalid move.");
-            return;
+            return false;
         }
 
-        sendCommand("MAKE_MOVE", move);
+        return sendCommand("MAKE_MOVE", move);
     }
 
     public void leave() {
@@ -73,12 +84,21 @@ public class WebSocketClient implements WebSocket.Listener {
         sendCommand("RESIGN", null);
     }
 
-    private void sendCommand(String commandType, ChessMove move) {
+    public boolean isConnected() {
+        WebSocket currentSocket = webSocket;
+        return currentSocket != null
+                && !currentSocket.isInputClosed()
+                && !currentSocket.isOutputClosed();
+    }
+
+    private boolean sendCommand(String commandType, ChessMove move) {
         WebSocket currentSocket = webSocket;
 
-        if (currentSocket == null || currentSocket.isOutputClosed()) {
+        if (currentSocket == null
+                || currentSocket.isInputClosed()
+                || currentSocket.isOutputClosed()) {
             errorHandler.accept("WebSocket is not connected.");
-            return;
+            return false;
         }
 
         JsonObject command = new JsonObject();
@@ -101,12 +121,30 @@ public class WebSocketClient implements WebSocket.Listener {
                         );
                     }
                 });
+        return true;
     }
 
     @Override
     public void onOpen(WebSocket webSocket) {
         this.webSocket = webSocket;
         webSocket.request(1);
+        heartbeatExecutor.scheduleAtFixedRate(() -> {
+            WebSocket currentSocket = this.webSocket;
+            if (currentSocket == null || currentSocket.isOutputClosed()) {
+                return;
+            }
+
+            currentSocket.sendPing(ByteBuffer.allocate(0))
+                    .whenComplete((result, error) -> {
+                        if (error != null && this.webSocket == currentSocket) {
+                            errorHandler.accept(
+                                    error.getMessage() == null
+                                            ? "WebSocket heartbeat failed."
+                                            : error.getMessage()
+                            );
+                        }
+                    });
+        }, 15, 15, TimeUnit.SECONDS);
     }
 
     @Override
@@ -124,6 +162,18 @@ public class WebSocketClient implements WebSocket.Listener {
             }
         }
 
+        webSocket.request(1);
+        return null;
+    }
+
+    @Override
+    public CompletionStage<?> onPing(WebSocket webSocket, ByteBuffer message) {
+        webSocket.request(1);
+        return webSocket.sendPong(message);
+    }
+
+    @Override
+    public CompletionStage<?> onPong(WebSocket webSocket, ByteBuffer message) {
         webSocket.request(1);
         return null;
     }
@@ -197,6 +247,10 @@ public class WebSocketClient implements WebSocket.Listener {
     ) {
         if (this.webSocket == webSocket) {
             this.webSocket = null;
+            heartbeatExecutor.shutdownNow();
+            errorHandler.accept(
+                    "WebSocket closed (" + statusCode + "): " + reason
+            );
         }
 
         return null;
@@ -206,6 +260,7 @@ public class WebSocketClient implements WebSocket.Listener {
     public void onError(WebSocket webSocket, Throwable error) {
         if (this.webSocket == webSocket) {
             this.webSocket = null;
+            heartbeatExecutor.shutdownNow();
         }
 
         errorHandler.accept(
@@ -218,6 +273,7 @@ public class WebSocketClient implements WebSocket.Listener {
     public void disconnect() {
         WebSocket currentSocket = webSocket;
         webSocket = null;
+        heartbeatExecutor.shutdownNow();
 
         if (currentSocket != null) {
             try {

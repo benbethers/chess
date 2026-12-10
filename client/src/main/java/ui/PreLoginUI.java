@@ -3,18 +3,21 @@ package ui;
 import model.AuthData;
 import client.ClientState;
 import client.ServerFacade;
-import java.util.Scanner;
 
 public class PreLoginUI {
 
     private final ServerFacade facade;
     private final ClientState state;
-    private final Scanner scanner;
+    private final ConsoleInput input;
 
-    public PreLoginUI(ServerFacade facade, ClientState state, Scanner scanner) {
+    public PreLoginUI(
+            ServerFacade facade,
+            ClientState state,
+            ConsoleInput input
+    ) {
         this.facade = facade;
         this.state = state;
-        this.scanner = scanner;
+        this.input = input;
     }
 
     public void run() {
@@ -26,7 +29,7 @@ public class PreLoginUI {
             System.out.println("4. Quit");
             System.out.print("Choose an option: ");
 
-            String choice = scanner.nextLine();
+            String choice = input.readLine();
 
             try {
                 switch (choice) {
@@ -52,10 +55,10 @@ public class PreLoginUI {
 
     private void login() throws Exception {
         System.out.print("Username: ");
-        String username = scanner.nextLine();
+        String username = input.readLine();
 
         System.out.print("Password: ");
-        String password = scanner.nextLine();
+        String password = input.readLine();
 
         AuthData authData = facade.login(username, password);
         state.setAuthData(authData);
@@ -65,13 +68,13 @@ public class PreLoginUI {
 
     private void register() throws Exception {
         System.out.print("Username: ");
-        String username = scanner.nextLine();
+        String username = input.readLine();
 
         System.out.print("Password: ");
-        String password = scanner.nextLine();
+        String password = input.readLine();
 
         System.out.print("Email: ");
-        String email = scanner.nextLine();
+        String email = input.readLine();
 
         AuthData authData = facade.register(username, password, email);
         state.setAuthData(authData);

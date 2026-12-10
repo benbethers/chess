@@ -10,19 +10,28 @@ import client.WebSocketClient;
 import model.GameData;
 
 import java.util.List;
-import java.util.Scanner;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public class PostLoginUI {
 
     private final ServerFacade facade;
     private final ClientState state;
-    private final Scanner scanner;
+    private final ConsoleInput input;
     private final ChessBoardUI chessBoardUI = new ChessBoardUI();
+    private final AtomicBoolean awaitingMoveUpdate = new AtomicBoolean();
 
-    public PostLoginUI(ServerFacade facade, ClientState state, Scanner scanner) {
+    public PostLoginUI(
+            ServerFacade facade,
+            ClientState state,
+            ConsoleInput input
+    ) {
         this.facade = facade;
         this.state = state;
-        this.scanner = scanner;
+        this.input = input;
     }
 
     public void run() {
@@ -37,7 +46,7 @@ public class PostLoginUI {
             System.out.println("7. Quit");
             System.out.print("Choose an option: ");
 
-            String choice = scanner.nextLine();
+            String choice = input.readLine();
 
             try {
                 switch (choice) {
@@ -103,7 +112,7 @@ public class PostLoginUI {
 
     private void createGame() throws Exception {
         System.out.print("Enter a game name: ");
-        String gameName = scanner.nextLine();
+        String gameName = input.readLine();
 
         facade.createGame(
                 state.getAuthData().authToken(),
@@ -126,7 +135,7 @@ public class PostLoginUI {
         int gameNumber;
 
         try {
-            gameNumber = Integer.parseInt(scanner.nextLine());
+            gameNumber = Integer.parseInt(input.readLine());
         } catch (NumberFormatException e) {
             System.out.println("Please enter a valid number.");
             return;
@@ -148,9 +157,11 @@ public class PostLoginUI {
             playerColor = "BLACK";
         }
 
+        boolean rejoining = playerColor != null;
+
         if (playerColor == null) {
             System.out.print("Enter your color (WHITE or BLACK): ");
-            playerColor = scanner.nextLine().trim().toUpperCase();
+            playerColor = input.readLine().trim().toUpperCase();
 
             if (!playerColor.equals("WHITE") && !playerColor.equals("BLACK")) {
                 System.out.println("Invalid player color.");
@@ -160,11 +171,13 @@ public class PostLoginUI {
             System.out.println("Rejoining as " + playerColor + "!");
         }
 
-        facade.joinGame(
-                state.getAuthData().authToken(),
-                selectedGame.gameID(),
-                playerColor
-        );
+        if (!rejoining) {
+            facade.joinGame(
+                    state.getAuthData().authToken(),
+                    selectedGame.gameID(),
+                    playerColor
+            );
+        }
 
         List<GameData> updatedGames = facade.listGames(
                 state.getAuthData().authToken()
@@ -191,7 +204,7 @@ public class PostLoginUI {
 
         System.out.println("Successfully joined game!");
 
-        connectToGame(joinedGame.gameID(), playerColor);
+        connectToGame(joinedGame.gameID(), playerColor, true, false);
         gameplayLoop(true);
     }
 
@@ -208,7 +221,7 @@ public class PostLoginUI {
         int gameNumber;
 
         try {
-            gameNumber = Integer.parseInt(scanner.nextLine());
+            gameNumber = Integer.parseInt(input.readLine());
         } catch (NumberFormatException e) {
             System.out.println("Please enter a valid number.");
             return;
@@ -226,11 +239,16 @@ public class PostLoginUI {
 
         System.out.println("Observing " + selectedGame.gameName() + "!");
 
-        connectToGame(selectedGame.gameID(), "WHITE");
+        connectToGame(selectedGame.gameID(), "WHITE", false, false);
         gameplayLoop(false);
     }
 
-    private void connectToGame(int gameID, String boardColor) throws Exception {
+    private void connectToGame(
+            int gameID,
+            String boardColor,
+            boolean isPlayer,
+            boolean refreshMenuOnConnect
+    ) throws Exception {
         WebSocketClient currentClient = state.getWebSocketClient();
 
         if (currentClient != null) {
@@ -238,6 +256,8 @@ public class PostLoginUI {
         }
 
         WebSocketClient newClient = new WebSocketClient(8080);
+        CompletableFuture<Void> initialGameLoaded = new CompletableFuture<>();
+        awaitingMoveUpdate.set(false);
 
         newClient.setGameHandler(game -> {
             GameData currentGame = state.getCurrentGame();
@@ -254,16 +274,35 @@ public class PostLoginUI {
                 state.setCurrentGame(updatedGame);
             }
 
+            awaitingMoveUpdate.set(false);
             chessBoardUI.display(game, boardColor);
+            if (initialGameLoaded.isDone() || refreshMenuOnConnect) {
+                displayGameCommands(isPlayer, false);
+            }
+            initialGameLoaded.complete(null);
         });
 
-        newClient.setNotificationHandler(message ->
-                System.out.println("\n" + message)
-        );
+        newClient.setNotificationHandler(message -> {
+            System.out.println("\n" + message);
+            if (message.endsWith(" resigned.") && isCurrentUserPlayer()) {
+                System.out.println("Game ended. Returning to the menu.");
+                state.clearCurrentGame();
+            }
+            System.out.flush();
+        });
 
-        newClient.setErrorHandler(message ->
-                System.out.println("\nError: " + message)
-        );
+        newClient.setErrorHandler(message -> {
+            if (!initialGameLoaded.isDone()) {
+                initialGameLoaded.completeExceptionally(
+                        new IllegalStateException(message)
+                );
+            } else {
+                if (!message.equals("It is not your turn")) {
+                    awaitingMoveUpdate.set(false);
+                }
+                System.out.println("\nError: " + message);
+            }
+        });
 
         state.setWebSocketClient(newClient);
 
@@ -271,26 +310,32 @@ public class PostLoginUI {
                 state.getAuthData().authToken(),
                 gameID
         );
+
+        try {
+            initialGameLoaded.get(10, TimeUnit.SECONDS);
+        } catch (ExecutionException e) {
+            throw new Exception(e.getCause().getMessage(), e.getCause());
+        } catch (TimeoutException e) {
+            throw new Exception("Timed out waiting for the game board.", e);
+        }
     }
 
     private void gameplayLoop(boolean isPlayer) {
         while (state.getCurrentGame() != null) {
-            System.out.println("\nGame Commands:");
-
-            if (isPlayer) {
-                System.out.println("1. Move");
-                System.out.println("2. Resign");
-                System.out.println("3. Leave Game");
-            } else {
-                System.out.println("1. Leave Game");
+            displayGameCommands(isPlayer, true);
+            String choice = null;
+            while (choice == null && state.getCurrentGame() != null) {
+                choice = input.pollLine(250, TimeUnit.MILLISECONDS);
             }
 
-            System.out.print("Choose an option: ");
-            String choice = scanner.nextLine().trim();
+            if (state.getCurrentGame() == null) {
+                return;
+            }
+            choice = choice.trim();
 
-            WebSocketClient webSocket = state.getWebSocketClient();
+            WebSocketClient webSocket = reconnectIfNeeded(isPlayer);
 
-            if (webSocket == null) {
+            if (webSocket == null || !webSocket.isConnected()) {
                 System.out.println("WebSocket connection is unavailable.");
                 return;
             }
@@ -324,13 +369,65 @@ public class PostLoginUI {
         }
     }
 
+    private void displayGameCommands(boolean isPlayer, boolean showPrompt) {
+        boolean canMove = isPlayer && canPlayerMove();
+
+        System.out.println("\nGame Commands:");
+
+        if (isPlayer) {
+            System.out.println(canMove ? "1. Move" : "1. Move (unavailable)");
+            if (!canMove) {
+                System.out.println(moveWaitMessage());
+            }
+            System.out.println("2. Resign");
+            System.out.println("3. Leave Game");
+        } else {
+            System.out.println("1. Leave Game");
+        }
+
+        if (showPrompt) {
+            System.out.print("Choose an option: ");
+        }
+    }
+
+    private WebSocketClient reconnectIfNeeded(boolean isPlayer) {
+        WebSocketClient currentClient = state.getWebSocketClient();
+        if (currentClient != null && currentClient.isConnected()) {
+            return currentClient;
+        }
+
+        GameData currentGame = state.getCurrentGame();
+        if (currentGame == null) {
+            return null;
+        }
+
+        try {
+            System.out.println("Game connection lost. Reconnecting...");
+            connectToGame(
+                    currentGame.gameID(),
+                    state.getPlayerColor(),
+                    isPlayer,
+                    true
+            );
+            return state.getWebSocketClient();
+        } catch (Exception e) {
+            System.out.println("Could not reconnect: " + e.getMessage());
+            return null;
+        }
+    }
+
     private void makeMove() {
+        if (!canPlayerMove()) {
+            System.out.println(moveWaitMessage());
+            return;
+        }
+
         try {
             System.out.print("Enter starting position (example: e2): ");
-            ChessPosition startPosition = readPosition(scanner.nextLine());
+            ChessPosition startPosition = readPosition(input.readLine());
 
             System.out.print("Enter ending position (example: e4): ");
-            ChessPosition endPosition = readPosition(scanner.nextLine());
+            ChessPosition endPosition = readPosition(input.readLine());
 
             ChessPiece.PieceType promotionPiece = null;
 
@@ -344,7 +441,7 @@ public class PostLoginUI {
                         && (endPosition.getRow() == 1 || endPosition.getRow() == 8)) {
 
                     System.out.print("Promote to (QUEEN, ROOK, BISHOP, KNIGHT): ");
-                    String promotion = scanner.nextLine().trim().toUpperCase();
+                    String promotion = input.readLine().trim().toUpperCase();
 
                     promotionPiece = switch (promotion) {
                         case "QUEEN" -> ChessPiece.PieceType.QUEEN;
@@ -362,13 +459,55 @@ public class PostLoginUI {
                     promotionPiece
             );
 
-            state.getWebSocketClient().makeMove(move);
+            WebSocketClient webSocket = reconnectIfNeeded(true);
+            if (webSocket == null || !webSocket.isConnected()) {
+                System.out.println("WebSocket connection is unavailable.");
+                awaitingMoveUpdate.set(false);
+                return;
+            }
 
-            System.out.println("Move sent to server.");
+            if (!canPlayerMove()) {
+                System.out.println(moveWaitMessage());
+                return;
+            }
+
+            awaitingMoveUpdate.set(true);
+            if (webSocket.makeMove(move)) {
+                System.out.println("Move sent to server.");
+            } else {
+                awaitingMoveUpdate.set(false);
+            }
 
         } catch (IllegalArgumentException e) {
             System.out.println("Invalid move input: " + e.getMessage());
         }
+    }
+
+    private boolean canPlayerMove() {
+        GameData currentGame = state.getCurrentGame();
+        String playerColor = state.getPlayerColor();
+
+        return !awaitingMoveUpdate.get()
+                && currentGame != null
+                && playerColor != null
+                && currentGame.game().getTeamTurn().name().equals(playerColor);
+    }
+
+    private boolean isCurrentUserPlayer() {
+        GameData currentGame = state.getCurrentGame();
+        if (currentGame == null || state.getAuthData() == null) {
+            return false;
+        }
+
+        String username = state.getAuthData().username();
+        return username.equals(currentGame.whiteUsername())
+                || username.equals(currentGame.blackUsername());
+    }
+
+    private String moveWaitMessage() {
+        return awaitingMoveUpdate.get()
+                ? "Waiting for the game to update."
+                : "It is not your turn yet.";
     }
 
     private ChessPosition readPosition(String input) {

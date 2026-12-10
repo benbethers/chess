@@ -187,6 +187,8 @@ public class Server {
                         gameService.listGames(authToken);
 
                 var gameList = games.stream()
+                        .filter(game ->
+                                !webSocketHandler.isFinished(game.gameID()))
                         .map(game -> new GameListItem(
                                 game.gameID(),
                                 game.whiteUsername(),

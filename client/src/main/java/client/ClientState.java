@@ -9,7 +9,7 @@ public class ClientState {
 
     private AuthData authData;
     private List<GameData> games;
-    private GameData currentGame;
+    private volatile GameData currentGame;
     private String playerColor;
     private WebSocketClient webSocketClient;
     private boolean shouldExit = false;

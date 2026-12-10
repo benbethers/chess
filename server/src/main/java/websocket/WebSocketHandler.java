@@ -260,25 +260,6 @@ public class WebSocketHandler {
             throw new DataAccessException("Game does not exist");
         }
 
-        if (username.equals(game.whiteUsername())) {
-            gameDAO.updateGame(new GameData(
-                    game.gameID(),
-                    null,
-                    game.blackUsername(),
-                    game.gameName(),
-                    game.game()
-            ));
-
-        } else if (username.equals(game.blackUsername())) {
-            gameDAO.updateGame(new GameData(
-                    game.gameID(),
-                    game.whiteUsername(),
-                    null,
-                    game.gameName(),
-                    game.game()
-            ));
-        }
-
         connections.remove(gameID, username);
 
         connections.broadcast(
@@ -327,6 +308,10 @@ public class WebSocketHandler {
 
     public void clearFinishedGames() {
         finishedGames.clear();
+    }
+
+    public boolean isFinished(int gameID) {
+        return finishedGames.contains(gameID);
     }
 
     private void sendError(Session session, String message) {

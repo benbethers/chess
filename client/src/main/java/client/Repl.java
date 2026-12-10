@@ -2,22 +2,21 @@ package client;
 
 import ui.PreLoginUI;
 import ui.PostLoginUI;
-
-import java.util.Scanner;
+import ui.ConsoleInput;
 
 public class Repl {
 
     private final ClientState state;
     private final PreLoginUI preLoginUI;
     private final PostLoginUI postLoginUI;
-    private final Scanner scanner;
+    private final ConsoleInput input;
 
     public Repl(ServerFacade facade, ClientState state) {
         this.state = state;
-        this.scanner = new Scanner(System.in);
+        this.input = new ConsoleInput(System.in);
 
-        this.preLoginUI = new PreLoginUI(facade, state, scanner);
-        this.postLoginUI = new PostLoginUI(facade, state, scanner);
+        this.preLoginUI = new PreLoginUI(facade, state, input);
+        this.postLoginUI = new PostLoginUI(facade, state, input);
     }
 
     public void run() {
@@ -29,6 +28,6 @@ public class Repl {
             }
         }
 
-        scanner.close();
+        input.close();
     }
 }
