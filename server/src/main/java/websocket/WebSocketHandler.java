@@ -260,6 +260,18 @@ public class WebSocketHandler {
             throw new DataAccessException("Game does not exist");
         }
 
+        boolean leavingWhite = username.equals(game.whiteUsername());
+        boolean leavingBlack = username.equals(game.blackUsername());
+        if (leavingWhite || leavingBlack) {
+            gameDAO.updateGame(new GameData(
+                    game.gameID(),
+                    leavingWhite ? null : game.whiteUsername(),
+                    leavingBlack ? null : game.blackUsername(),
+                    game.gameName(),
+                    game.game()
+            ));
+        }
+
         connections.remove(gameID, username);
 
         connections.broadcast(
